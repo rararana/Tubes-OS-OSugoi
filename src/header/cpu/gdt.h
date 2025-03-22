@@ -29,12 +29,23 @@ struct SegmentDescriptor {
     // First 32-bit
     uint16_t segment_low;
     uint16_t base_low;
-
+    
+    // TODO : Continue SegmentDescriptor definition
     // Next 16-bit (Bit 32 to 47)
     uint8_t base_mid;
     uint8_t type_bit   : 4;
     uint8_t non_system : 1;
-    // TODO : Continue SegmentDescriptor definition
+    uint8_t dpl        : 2;      // Descriptor Privilege Level (0-3)
+    uint8_t present    : 1;      // Present bit (1 = Valid)
+
+    // Next 16 bits (Bit 48 - 63)
+    uint8_t segment_limit_high : 4; // Segment limit (16-19)
+    uint8_t available          : 1; // Available for software use
+    uint8_t long_mode          : 1; // 1 = 64-bit, 0 = 32-bit
+    uint8_t db                 : 1; // 1 = 32-bit, 0 = 16-bit
+    uint8_t granularity        : 1; // 1 = 4KB, 0 = Byte-based
+    uint8_t base_high;              // Base address (24-31)
+    
 
 } __attribute__((packed));
 
