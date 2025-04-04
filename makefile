@@ -27,7 +27,7 @@ kernel:
 	@echo Linking object files and generate elf32...
 
 # Create ISO image
-iso: kernel
+iso: clean kernel
 	@mkdir -p $(OUTPUT_FOLDER)/iso/boot/grub
 	@cp $(OUTPUT_FOLDER)/kernel $(OUTPUT_FOLDER)/iso/boot/
 	@cp other/grub1 $(OUTPUT_FOLDER)/iso/boot/grub/
@@ -55,4 +55,4 @@ iso: kernel
 
 # Clean the build files
 clean:
-	rm -rf *.o *.iso $(OUTPUT_FOLDER)/kernel
+ rm -rf *.o *.iso $(OUTPUT_FOLDER)/kernel
