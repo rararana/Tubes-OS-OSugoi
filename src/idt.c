@@ -1,4 +1,12 @@
 #include "header/cpu/idt.h"
+#include "header/cpu/gdt.h"
+
+struct InterruptDescriptorTable _idt;
+struct IDTR _idt_idtr = {
+    // Use sizeof operator
+    .size = sizeof(_idt) - 1,
+    .address = &_idt
+};
 
 extern void* isr_stub_table[];
 
@@ -16,7 +24,7 @@ void set_interrupt_gate(
     uint16_t gdt_seg_selector, 
     uint8_t  privilege
 ) {
-    struct IDTGate *idt_int_gate = &interrupt_descriptor_table.table[int_vector];
+    struct IDTGate *idt_int_gate = &_idt.table[int_vector];
     // Use &-bitmask, bitshift, and casting for offset 
     idt_int_gate->offset_low = (uint32_t)handler_address & 0xFFFF;
     idt_int_gate->offset_high = (uint32_t)handler_address >> 16;
