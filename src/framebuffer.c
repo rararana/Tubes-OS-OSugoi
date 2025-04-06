@@ -1,0 +1,38 @@
+#include <stdint.h>
+#include <stdbool.h>
+#include <stddef.h>
+#include "header/text/framebuffer.h"
+#include "header/stdlib/string.h"
+#include "header/cpu/portio.h"
+
+static int VGA_WIDTH = 80;
+
+void framebuffer_set_cursor(uint8_t r, uint8_t c) {
+    // TODO : Implement
+    uint16_t pos = r * VGA_WIDTH + c;
+
+	out(0x3D4, 0x0F);
+	out(0x3D5, (uint8_t) (pos & 0xFF));
+	out(0x3D4, 0x0E);
+	out(0x3D5, (uint8_t) ((pos >> 8) & 0xFF));
+}
+
+void framebuffer_write(uint8_t row, uint8_t col, char c, uint8_t fg, uint8_t bg) {
+    // TODO : Implement
+    uint16_t attrib = (bg << 4) | (fg & 0x0F);
+    volatile uint16_t * where;
+    where = (volatile uint16_t *)0xB8000 + (row * 80 + col) ;
+    *where = c | (attrib << 8);
+}
+
+void framebuffer_clear(void) {
+    // TODO : Implement
+    uint16_t* framebuffer = (uint16_t*) FRAMEBUFFER_MEMORY_OFFSET;
+    uint16_t empty_cell = (0x00 | (0x07 << 8));  // 0x00 (empty character) and 0x07 (light gray text on black background)
+
+    // Clear the screen by setting each framebuffer cell to empty with the default color
+    for (int i = 0; i < 80 * 25; i++) {  // 80 columns x 25 rows = 2000 cells
+        framebuffer[i] = empty_cell;  // Set all cells to empty with default color
+    }
+}
+
