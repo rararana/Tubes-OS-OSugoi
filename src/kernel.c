@@ -12,11 +12,22 @@ void kernel_setup(void) {
     // for (int i = 0; i < 80 * 25; i++) {  // 80 columns x 25 rows = 2000 cells
     //     framebuffer[i] = empty_cell;  // Set all cells to empty with default color
     // }
+
+    //TEST FRAME BUFFER
+    // framebuffer_clear();
+    // framebuffer_write(3, 8,  'H', 0, 0xF);
+    // framebuffer_write(3, 9,  'a', 0, 0xF);
+    // framebuffer_write(3, 10, 'i', 0, 0xF);
+    // framebuffer_write(3, 11, '!', 0, 0xF);
+    // framebuffer_set_cursor(3, 10);
+    // while (true);
+
+    //TEST IDT
+    load_gdt(&_gdt_gdtr);
+    pic_remap();
+    initialize_idt();
     framebuffer_clear();
-    framebuffer_write(3, 8,  'H', 0, 0xF);
-    framebuffer_write(3, 9,  'a', 0, 0xF);
-    framebuffer_write(3, 10, 'i', 0, 0xF);
-    framebuffer_write(3, 11, '!', 0, 0xF);
-    framebuffer_set_cursor(3, 10);
-    while (true);
+    framebuffer_set_cursor(0, 0);
+    __asm__("int $0x4");
+    while (true);   
 }
