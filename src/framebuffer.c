@@ -7,32 +7,40 @@
 
 static int VGA_WIDTH = 80;
 
+uint8_t cursor_row = 0;
+uint8_t cursor_col = 0;
+
 void framebuffer_set_cursor(uint8_t r, uint8_t c) {
     // TODO : Implement
     uint16_t pos = r * VGA_WIDTH + c;
 
-	out(0x3D4, 0x0F);
-	out(0x3D5, (uint8_t) (pos & 0xFF));
-	out(0x3D4, 0x0E);
-	out(0x3D5, (uint8_t) ((pos >> 8) & 0xFF));
+	out(CURSOR_PORT_CMD, 0x0F);
+	out(CURSOR_PORT_DATA, (uint8_t) (pos & 0xFF));
+	out(CURSOR_PORT_CMD, 0x0E);
+	out(CURSOR_PORT_DATA, (uint8_t) ((pos >> 8) & 0xFF));
+
+    cursor_row = r; // changed dulu gk ada
+    cursor_col = c;
 }
 
 void framebuffer_write(uint8_t row, uint8_t col, char c, uint8_t fg, uint8_t bg) {
     // TODO : Implement
     uint16_t attrib = (bg << 4) | (fg & 0x0F);
     volatile uint16_t * where;
-    where = (volatile uint16_t *)0xB8000 + (row * 80 + col) ;
-    *where = c | (attrib << 8);
+    where = (volatile uint16_t *)FRAMEBUFFER_MEMORY_OFFSET + (row * VGA_WIDTH + col) ;
+    *where = ((uint16_t) c) | (((uint16_t) attrib) << 8); // changed
 }
 
 void framebuffer_clear(void) {
     // TODO : Implement
     uint16_t* framebuffer = (uint16_t*) FRAMEBUFFER_MEMORY_OFFSET;
-    uint16_t empty_cell = (0x00 | (0x07 << 8));  // 0x00 (empty character) and 0x07 (light gray text on black background)
+    uint16_t empty_cell = ((uint16_t) 0x00 | ((uint16_t) 0x07 << 8));  // 0x00 (empty character) and 0x07 (light gray text on black background)
 
     // Clear the screen by setting each framebuffer cell to empty with the default color
     for (int i = 0; i < 80 * 25; i++) {  // 80 columns x 25 rows = 2000 cells
         framebuffer[i] = empty_cell;  // Set all cells to empty with default color
     }
+
+    framebuffer_set_cursor(0, 0); // changed dulu gk ada
 }
 
