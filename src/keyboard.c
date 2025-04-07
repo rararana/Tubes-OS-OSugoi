@@ -52,14 +52,14 @@ char keyboard_scancode_shift_to_ascii_map[256] = {
 
 
 
-struct KeyboardDriverState keyboard_state {
-    .read_extended_mode = false;
-    .keyboard_input_on = false;
-    .keyboard_buffer = '\0';
-    .ctrl_on = false;
-    .caps_on = false;
-    .shift_on = false;
-}
+struct KeyboardDriverState keyboard_state = {
+    .read_extended_mode = false,
+    .keyboard_input_on = false,
+    .keyboard_buffer = '\0',
+    .ctrl_on = false,
+    .caps_on = false,
+    .shift_on = false
+};
 
 /* Keyboard Interrupt Service Routine */
 
@@ -67,19 +67,22 @@ void keyboard_isr(void) {
     uint8_t scancode = in(KEYBOARD_DATA_PORT);
     char ascii;
 
-    if (scancode >= 256){ return 0; } // invalid
+    // PERLU GK YA? KATA GPT GK PERLU AND TAKUT MALAH POSSIBLY BIKIN ERROR
+    // SOALNYA VOID MALAH RETURN 0
+    // DAN KATANYA UDH GK MUNGKIN >= 256
+    // if (scancode >= 256){ return 0; } // invalid
 
     if (keyboard_state.keyboard_input_on){
 
         // when shift, ctrl is pressed, adjust keyboard state
-        if (scancode == LEFT_SHIFT_MAKE_SCANCODE || scancode = RIGHT_SHIFT_MAKE_SCANCODE){
+        if (scancode == LEFT_SHIFT_MAKE_SCANCODE || scancode == RIGHT_SHIFT_MAKE_SCANCODE){
             keyboard_state.shift_on = true;
         } else if (scancode == LEFT_SHIFT_BREAK_SCANCODE || scancode == RIGHT_SHIFT_BREAK_SCANCODE){
             keyboard_state.shift_on = false;
         } else if (scancode == CTRL_MAKE_SCANCODE){
             keyboard_state.ctrl_on = true;
         } else if (scancode == CTRL_BREAK_SCANCODE){
-            keybaord_state.ctrl_on = false;
+            keyboard_state.ctrl_on = false;
         }
 
         // when caps is pressed, adjust keyboard state
@@ -139,5 +142,20 @@ void keyboard_isr(void) {
         }
 
         keyboard_state.keyboard_buffer = ascii;
+    }
+}
+
+void keyboard_state_activate(void){
+    keyboard_state.keyboard_input_on = true;
+}
+
+void keyboard_state_deactivate(void){
+    keyboard_state.keyboard_input_on = false;
+}
+
+void get_keyboard_buffer(char* buf){
+    if(buf != NULL){
+        *buf = keyboard_state.keyboard_buffer;
+        keyboard_state.keyboard_buffer = '\0'; // flush the buffer  
     }
 }
