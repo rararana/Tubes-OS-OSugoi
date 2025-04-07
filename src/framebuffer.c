@@ -7,6 +7,9 @@
 
 static int VGA_WIDTH = 80;
 
+uint8_t cursor_row = 0;
+uint8_t cursor_col = 0;
+
 void framebuffer_set_cursor(uint8_t r, uint8_t c) {
     // TODO : Implement
     uint16_t pos = r * VGA_WIDTH + c;
