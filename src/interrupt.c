@@ -41,6 +41,7 @@ void main_interrupt_handler(struct InterruptFrame frame) {
     switch (frame.int_number) {
         case(PIC1+IRQ_KEYBOARD):
             keyboard_isr();
+            pic_ack(IRQ_KEYBOARD);
             break;
     }
 }
