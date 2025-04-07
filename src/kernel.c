@@ -3,6 +3,8 @@
 #include "header/text/framebuffer.h"
 #include "header/kernel-entrypoint.h"
 #include "header/cpu/interrupt.h"
+#include "header/cpu/idt.h"
+#include "header/driver/keyboard.h"
 #include <stdbool.h>
 
 #define FRAMEBUFFER_WIDTH 80
