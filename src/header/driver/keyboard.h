@@ -39,7 +39,7 @@ extern const char keyboard_scancode_shift_to_ascii_map[256];
  * @param keyboard_buffer    Storing keyboard input values in ASCII
  */
 struct KeyboardDriverState {
-    bool read_extended_mode
+    bool read_extended_mode;
     bool keyboard_input_on;
     char keyboard_buffer;
     bool shift_on;
