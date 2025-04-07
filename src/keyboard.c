@@ -66,6 +66,7 @@ struct KeyboardDriverState keyboard_state = {
 
 void keyboard_isr(void) {
     uint8_t scancode = in(KEYBOARD_DATA_PORT);
+    if (scancode & 0x80) return;
     char ascii;
 
     if (keyboard_state.keyboard_input_on) {
@@ -124,6 +125,33 @@ void keyboard_isr(void) {
             return;
         }
 
+
+        // Handle backspace
+        if (scancode == 0x0E) { 
+            if (!(cursor_row == 0 && cursor_col == 0)) {
+                if (cursor_col == 0) {
+                    cursor_row--;
+                    cursor_col = TERMINAL_WIDTH - 1;
+                } else {
+                    cursor_col--;
+                }
+                framebuffer_write(cursor_row, cursor_col, ' ', 0xF, 0x0); // Erase char
+                framebuffer_set_cursor(cursor_row, cursor_col);
+            }
+            return;
+        }
+
+        // Handle enter key (newline)
+        if (scancode == 0x1C) { // 0x1C is the scancode for Enter
+            cursor_col = 0;
+            cursor_row++;
+            if (cursor_row >= TERMINAL_HEIGHT) {
+                cursor_row = 0; // You can add scroll logic later
+            }
+            framebuffer_set_cursor(cursor_row, cursor_col);
+            return;
+        }
+
         // Convert scancode to ASCII
         if (keyboard_state.shift_on) {
             ascii = keyboard_scancode_shift_to_ascii_map[scancode];
@@ -132,11 +160,14 @@ void keyboard_isr(void) {
         }
 
         // Handle caps lock for alphabet
-        if (ascii >= 'a' && ascii <= 'z' && keyboard_state.caps_on) {
-            ascii -= 32;
-        } else if (ascii >= 'A' && ascii <= 'Z' && keyboard_state.caps_on) {
-            ascii += 32;
+        if (ascii >= 'a' && ascii <= 'z') {
+            if (keyboard_state.shift_on ^ keyboard_state.caps_on)
+                ascii -= 32; // to uppercase
+        } else if (ascii >= 'A' && ascii <= 'Z') {
+            if (!(keyboard_state.shift_on ^ keyboard_state.caps_on))
+                ascii += 32; // to lowercase
         }
+        
 
         // Save to buffer and write to framebuffer
         keyboard_state.keyboard_buffer = ascii;
