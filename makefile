@@ -56,7 +56,13 @@ all: build run
 
 # # Build all the necessary parts
 build: iso
+	qemu-system-i386 -s -S -drive file=storage.bin,format=raw,if=ide,index=0,media=disk -cdrom OS2025.iso
 
 # Clean the build files
 clean:
 	rm -rf *.o *.iso $(OUTPUT_FOLDER)/kernel
+
+DISK_NAME      = storage
+
+disk:
+	@qemu-img create -f raw $(OUTPUT_FOLDER)/$(DISK_NAME).bin 4M
