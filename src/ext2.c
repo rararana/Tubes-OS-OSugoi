@@ -16,6 +16,145 @@ const uint8_t fs_signature[BLOCK_SIZE] = {
 
 struct EXT2BlockGroupDescriptorTable ext2_bgd_table;
 
+// Helpers
+
+/**
+ * get the name of the entry
+ * @param entry the directory entry (EXT2DirectoryEntry pointer)
+ * @return the name of the entry (pointer within entry buffer)
+ * Note: The name immediately follows the fixed EXT2DirectoryEntry struct.
+ */
+char *get_entry_name(void *entry) {
+    struct EXT2DirectoryEntry *dir_entry = (struct EXT2DirectoryEntry *)entry;
+    // Name is stored directly after the directory entry struct in memory
+    return (char *)dir_entry + sizeof(struct EXT2DirectoryEntry);
+}
+
+/**
+ * get the record length of the entry
+ * Directory entries must be aligned to 4 bytes boundaries, 
+ * and rec_len must be at least the size of the directory entry + name length.
+ * @param name_len the length of the name of the entry
+ * @return the aligned record length of the entry
+ */
+uint16_t get_entry_record_len(uint8_t name_len) {
+    // Basic entry size without name
+    uint16_t len = sizeof(struct EXT2DirectoryEntry) + name_len;
+    // Align to next multiple of 4
+    if (len % 4 != 0) {
+        len += 4 - (len % 4);
+    }
+    return len;
+}
+
+/**
+ * @brief get bgd index from inode, inode starts at 1
+ * @param inode valid inode number (1 to INODES_PER_GROUP * GROUPS_COUNT)
+ * @return block group descriptor index (0 to GROUPS_COUNT - 1)
+ */
+uint32_t inode_to_bgd(uint32_t inode) {
+    // Inode numbering starts at 1, groups start at 0
+    // Group index = (inode - 1) / INODES_PER_GROUP
+    return (inode - 1) / INODES_PER_GROUP;
+}
+
+
+/**
+ * @brief get inode local index in the corresponding block group descriptor
+ * @param inode valid inode number (1 to INODES_PER_GROUP * GROUPS_COUNT)
+ * @return local index (0-based) inside that group
+ */
+uint32_t inode_to_local(uint32_t inode) {
+    // Local index inside group = (inode - 1) % INODES_PER_GROUP
+    return (inode - 1) % INODES_PER_GROUP;
+}
+
+
+/**
+ * @brief initialize a directory table with '.' and '..' entries
+ * The first entry represents itself '.' pointing to 'inode'
+ * The second entry represents its parent '..' pointing to 'parent_inode'
+ * @param node pointer to inode struct (EXT2Inode) to initialize
+ * @param inode inode number of the directory itself
+ * @param parent_inode inode number of the parent directory (or itself if root)
+ */
+void init_directory_table(struct EXT2Inode *node, uint32_t inode, uint32_t parent_inode) {
+    // Clear inode data first
+    memset(node->i_block, 0, sizeof(node->i_block));
+    node->i_mode = EXT2_S_IFDIR;
+    node->i_size = BLOCK_SIZE; // Assuming one block for directory
+    node->i_blocks = 2; // Number of 512-byte sectors (for 1KiB block = 2 sectors)
+    
+    // Allocate one block for directory entries (should be handled externally)
+    // For this example, we assume the first block is allocated and assigned
+    uint8_t *block = (uint8_t *)malloc(BLOCK_SIZE);
+    if (!block) return;
+
+    uint16_t rec_len_dot = get_entry_record_len(1);  // '.' length 1
+    uint16_t rec_len_dotdot = BLOCK_SIZE - rec_len_dot; // rest of block for '..'
+
+    // '.' entry
+    struct EXT2DirectoryEntry *dot = (struct EXT2DirectoryEntry *)block;
+    dot->inode = inode;
+    dot->rec_len = rec_len_dot;
+    dot->name_len = 1;
+    dot->file_type = EXT2_FT_DIR;
+    char *dot_name = get_entry_name(dot);
+    dot_name[0] = '.';
+
+    // '..' entry (immediately after '.')
+    struct EXT2DirectoryEntry *dotdot = (struct EXT2DirectoryEntry *)(block + rec_len_dot);
+    dotdot->inode = parent_inode;
+    dotdot->rec_len = rec_len_dotdot;
+    dotdot->name_len = 2;
+    dotdot->file_type = EXT2_FT_DIR;
+    char *dotdot_name = get_entry_name(dotdot);
+    dotdot_name[0] = '.';
+    dotdot_name[1] = '.';
+
+    // Assign block pointer to inode's first data block (simulated here)
+    // In actual FS, block number is stored in i_block[0]
+    // For this example, we just store the block pointer in i_block[0] (as address)
+    node->i_block[0] = (uint32_t)(uintptr_t)block; // Careful: casting pointer to uint32_t (platform dependent)
+}
+
+
+/**
+ * @brief check whether a directory table has children or not
+ * @param inode inode number of a directory table
+ * @return true if the directory is empty (only '.' and '..' entries present)
+ */
+bool is_directory_empty(uint32_t inode) {
+    // In actual implementation, read the block(s) of the inode
+    // For example, read the first data block (i_block[0]) of the inode
+    // Check the first directory entry after '.' and '..'
+    // Here, assume we have a function to get inode struct by inode number
+    struct EXT2Inode *node = get_inode(inode);
+    if (!node) return true; // treat error as empty
+
+    // Get the first data block pointer
+    uint8_t *block = (uint8_t *)(uintptr_t)node->i_block[0];
+    if (!block) return true;
+
+    uint32_t offset = 0;
+    while (offset < BLOCK_SIZE) {
+        struct EXT2DirectoryEntry *entry = (struct EXT2DirectoryEntry *)(block + offset);
+        if (entry->inode != 0) {
+            // Ignore '.' and '..' (names 1 and 2 chars)
+            if (!(entry->name_len == 1 && get_entry_name(entry)[0] == '.') &&
+                !(entry->name_len == 2 && strncmp(get_entry_name(entry), "..", 2) == 0)) {
+                // Found an actual child entry
+                return false;
+            }
+        }
+        offset += entry->rec_len;
+        if (entry->rec_len == 0) break; // safety check
+    }
+    return true;
+}
+
+// Main CRUD 
+
 int8_t read(struct EXT2DriverRequest request) {
     if (!request.buf || request.buffer_size == 0) return -1;
     if (request.parent_inode == 0) return -1;
@@ -294,7 +433,7 @@ int8_t delete(struct EXT2DriverRequest request) {
 
     // Remove the directory entry
     // Strategy: either merge with previous entry or mark as unused
-    if (prev_entry != NULL && entry_offset + entry->rec_len == offset) {
+    if (prev_entry != NULL) {
         // Merge with previous entry
         prev_entry->rec_len += entry->rec_len;
     } else {

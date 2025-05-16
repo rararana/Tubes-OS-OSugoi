@@ -115,7 +115,7 @@ struct EXT2BlockGroupDescriptor
     uint32_t bg_inode_bitmap;
 
     /**
-     * 16bit value indicating the total number of free blocks for the represented group.
+     * 32bit value indicating the total number of free blocks for the represented group.
      */
     uint32_t bg_inode_table;
 
@@ -206,7 +206,7 @@ struct EXT2DirectoryEntry
     /**
      * 8bit value indicating the length of the file name.
      */
-    uint16_t name_len;
+    uint8_t name_len;
 
     /**
      * 8bit unsigned value used to indicate file type.
