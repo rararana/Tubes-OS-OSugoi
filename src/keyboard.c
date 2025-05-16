@@ -65,120 +65,141 @@ struct KeyboardDriverState keyboard_state = {
 /* Keyboard Interrupt Service Routine */
 
 void keyboard_isr(void) {
+    static bool extended = false;  // status baca extended scancode prefix 0xE0
+    
     uint8_t scancode = in(KEYBOARD_DATA_PORT);
-    if (scancode & 0x80) return;
-    char ascii;
 
-    if (keyboard_state.keyboard_input_on) {
-        // Handle modifier keys
-        if (scancode == LEFT_SHIFT_MAKE_SCANCODE || scancode == RIGHT_SHIFT_MAKE_SCANCODE) {
-            keyboard_state.shift_on = true;
-            return;
-        } else if (scancode == LEFT_SHIFT_BREAK_SCANCODE || scancode == RIGHT_SHIFT_BREAK_SCANCODE) {
+    if (scancode == EXTENDED_SCANCODE_BYTE) {
+        extended = true;
+        return; // tunggu byte scancode berikutnya
+    }
+
+    // Jika sebelumnya ada prefix 0xE0, gabungkan info extended
+    if (extended) {
+        scancode |= 0x80; // tandai scancode extended (bit 7 set)
+        extended = false;
+    }
+
+    bool is_break = (scancode & 0x80) != 0;
+    uint8_t make_code = scancode & 0x7F;
+
+    if (is_break) {
+        // Tombol dilepas
+        if (make_code == LEFT_SHIFT_MAKE_SCANCODE || make_code == RIGHT_SHIFT_MAKE_SCANCODE) {
             keyboard_state.shift_on = false;
-            return;
-        } else if (scancode == CTRL_MAKE_SCANCODE) {
-            keyboard_state.ctrl_on = true;
-            return;
-        } else if (scancode == CTRL_BREAK_SCANCODE) {
+        } else if (make_code == CTRL_MAKE_SCANCODE) {
             keyboard_state.ctrl_on = false;
-            return;
-        } else if (scancode == CAPSLOCK_SCANCODE) {
-            keyboard_state.caps_on = !keyboard_state.caps_on;
-            return;
         }
+        // Bisa tambah handler tombol dilepas lain jika perlu
+        return;
+    }
 
-        // Handle arrow keys
-        if (scancode == EXT_SCANCODE_UP) {
-            if (cursor_row > 0) {
-                cursor_row--;
-                framebuffer_set_cursor(cursor_row, cursor_col);
-            }
-            return;
-        } else if (scancode == EXT_SCANCODE_DOWN) {
-            if (cursor_row < TERMINAL_HEIGHT - 1) {
-                cursor_row++;
-                framebuffer_set_cursor(cursor_row, cursor_col);
-            }
-            return;
-        } else if (scancode == EXT_SCANCODE_RIGHT) {
-            if (!(cursor_row == TERMINAL_HEIGHT - 1 && cursor_col == TERMINAL_WIDTH - 1)) {
-                if (cursor_col == TERMINAL_WIDTH - 1) {
-                    cursor_row++;
-                    cursor_col = 0;
-                } else {
-                    cursor_col++;
-                }
-                framebuffer_set_cursor(cursor_row, cursor_col);
-            }
-            return;
-        } else if (scancode == EXT_SCANCODE_LEFT) {
-            if (!(cursor_row == 0 && cursor_col == 0)) {
-                if (cursor_col == 0) {
-                    cursor_row--;
-                    cursor_col = TERMINAL_WIDTH - 1;
-                } else {
-                    cursor_col--;
-                }
-                framebuffer_set_cursor(cursor_row, cursor_col);
-            }
-            return;
+    // Tombol ditekan (make code)
+
+    // Tangani tombol modifier
+    if (make_code == LEFT_SHIFT_MAKE_SCANCODE || make_code == RIGHT_SHIFT_MAKE_SCANCODE) {
+        keyboard_state.shift_on = true;
+        return;
+    }
+    if (make_code == CTRL_MAKE_SCANCODE) {
+        keyboard_state.ctrl_on = true;
+        return;
+    }
+    if (make_code == CAPSLOCK_SCANCODE) {
+        keyboard_state.caps_on = !keyboard_state.caps_on;
+        return;
+    }
+
+    // Tangani arrow keys (extended scancode ditandai bit 7 set)
+    if (scancode == EXT_SCANCODE_UP) {
+        if (cursor_row > 0) {
+            cursor_row--;
+            framebuffer_set_cursor(cursor_row, cursor_col);
         }
-
-
-        // Handle backspace
-        if (scancode == 0x0E) { 
-            if (!(cursor_row == 0 && cursor_col == 0)) {
-                if (cursor_col == 0) {
-                    cursor_row--;
-                    cursor_col = TERMINAL_WIDTH - 1;
-                } else {
-                    cursor_col--;
-                }
-                framebuffer_write(cursor_row, cursor_col, ' ', 0xF, 0x0); // Erase char
-                framebuffer_set_cursor(cursor_row, cursor_col);
-            }
-            return;
-        }
-
-        // Handle enter key (newline)
-        if (scancode == 0x1C) { // 0x1C is the scancode for Enter
-            cursor_col = 0;
+        return;
+    } else if (scancode == EXT_SCANCODE_DOWN) {
+        if (cursor_row < TERMINAL_HEIGHT - 1) {
             cursor_row++;
-            if (cursor_row >= TERMINAL_HEIGHT) {
-                cursor_row = 0; // You can add scroll logic later
+            framebuffer_set_cursor(cursor_row, cursor_col);
+        }
+        return;
+    } else if (scancode == EXT_SCANCODE_LEFT) {
+        if (!(cursor_row == 0 && cursor_col == 0)) {
+            if (cursor_col == 0) {
+                cursor_row--;
+                cursor_col = TERMINAL_WIDTH - 1;
+            } else {
+                cursor_col--;
             }
             framebuffer_set_cursor(cursor_row, cursor_col);
-            return;
         }
-
-        // Convert scancode to ASCII
-        if (keyboard_state.shift_on) {
-            ascii = keyboard_scancode_shift_to_ascii_map[scancode];
-        } else {
-            ascii = keyboard_scancode_1_to_ascii_map[scancode];
+        return;
+    } else if (scancode == EXT_SCANCODE_RIGHT) {
+        if (!(cursor_row == TERMINAL_HEIGHT - 1 && cursor_col == TERMINAL_WIDTH - 1)) {
+            if (cursor_col == TERMINAL_WIDTH - 1) {
+                cursor_row++;
+                cursor_col = 0;
+            } else {
+                cursor_col++;
+            }
+            framebuffer_set_cursor(cursor_row, cursor_col);
         }
+        return;
+    }
 
-        // Handle caps lock for alphabet
-        if (ascii >= 'a' && ascii <= 'z') {
-            if (keyboard_state.shift_on ^ keyboard_state.caps_on)
-                ascii -= 32; // to uppercase
-        } else if (ascii >= 'A' && ascii <= 'Z') {
-            if (!(keyboard_state.shift_on ^ keyboard_state.caps_on))
-                ascii += 32; // to lowercase
+    // Tangani backspace (0x0E)
+    if (make_code == 0x0E) {
+        if (!(cursor_row == 0 && cursor_col == 0)) {
+            if (cursor_col == 0) {
+                cursor_row--;
+                cursor_col = TERMINAL_WIDTH - 1;
+            } else {
+                cursor_col--;
+            }
+            framebuffer_write(cursor_row, cursor_col, ' ', 0xF, 0x0); // Hapus karakter
+            framebuffer_set_cursor(cursor_row, cursor_col);
         }
-        
+        return;
+    }
 
-        // Save to buffer and write to framebuffer
+    // Tangani enter (newline) (0x1C)
+    if (make_code == 0x1C) {
+        cursor_col = 0;
+        cursor_row++;
+        if (cursor_row >= TERMINAL_HEIGHT) {
+            cursor_row = 0; // Bisa ganti dengan logic scroll
+        }
+        framebuffer_set_cursor(cursor_row, cursor_col);
+        return;
+    }
+
+    // Convert scancode ke ASCII
+    char ascii = keyboard_state.shift_on ? keyboard_scancode_shift_to_ascii_map[make_code] : keyboard_scancode_1_to_ascii_map[make_code];
+
+    // Validasi ascii, abaikan jika null atau non-printable (sesuaikan sendiri tabel map)
+    if (ascii == 0)
+        return;
+
+    // Handle caps lock dengan xor shift
+    if (ascii >= 'a' && ascii <= 'z') {
+        if (keyboard_state.shift_on ^ keyboard_state.caps_on)
+            ascii -= 32; // ke uppercase
+    } else if (ascii >= 'A' && ascii <= 'Z') {
+        if (!(keyboard_state.shift_on ^ keyboard_state.caps_on))
+            ascii += 32; // ke lowercase
+    }
+
+    // Simpan ke buffer jika perlu
+    if (keyboard_state.keyboard_input_on) {
         keyboard_state.keyboard_buffer = ascii;
 
-        framebuffer_write(cursor_row, cursor_col, ascii, 0xF, 0x0); // White on black
+        framebuffer_write(cursor_row, cursor_col, ascii, 0xF, 0x0); // tulis putih di hitam
         cursor_col++;
         if (cursor_col >= TERMINAL_WIDTH) {
             cursor_col = 0;
             cursor_row++;
             if (cursor_row >= TERMINAL_HEIGHT) {
-                cursor_row = 0; // Atasnya bisa kamu ganti logic scroll nanti
+                cursor_row = 0; // Bisa diganti logic scroll
             }
         }
         framebuffer_set_cursor(cursor_row, cursor_col);
