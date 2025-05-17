@@ -6,7 +6,7 @@
             "label": "Build OS",
             "command": "make",
             "args": [
-                "build",
+                "build"
             ],
             "options": {
                 "cwd": "${workspaceFolder}"
@@ -14,7 +14,8 @@
             "group": {
                 "kind": "build",
                 "isDefault": true
-            }
+            },
+            "detail": "compiler: make"
         },
         {
             "type": "shell",
@@ -37,7 +38,7 @@
                 "background": {
                     "activeOnStart": true,
                     "beginsPattern": ".",
-                    "endsPattern": ".",
+                    "endsPattern": "."
                 }
             }
         },
