@@ -2,4 +2,8 @@
     "debug.onTaskErrors": "debugAnyway",
     "C_Cpp.default.configurationProvider": "ms-vscode.makefile-tools",
     "C_Cpp.default.compilerPath": "/home/clarissant44/os-2025-osugoi/makefile",
+    "files.associations": {
+        "portio.h": "c",
+        "stddef.h": "c"
+    },
 }
