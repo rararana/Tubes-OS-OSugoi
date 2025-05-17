@@ -5,6 +5,7 @@
 #include "header/cpu/interrupt.h"
 #include "header/cpu/idt.h"
 #include "header/driver/keyboard.h"
+#include "header/driver/disk.h"
 #include <stdbool.h>
 
 #define FRAMEBUFFER_WIDTH 80
@@ -19,6 +20,9 @@ void kernel_setup(void) {
    
     //int row = 0, col = 0;
     keyboard_state_activate();
+    struct BlockBuffer b;
+    for (int i = 0; i < 512; i++) b.buf[i] = i % 16;
+    write_blocks(&b, 17, 1);
     while (true);
     // while (true) {
     //     char c;
