@@ -74,19 +74,39 @@ void keyboard_isr(void) {
     static bool extended = false;  // status baca extended scancode prefix 0xE0
     
     uint8_t scancode = in(KEYBOARD_DATA_PORT);
-
-    if (scancode == EXTENDED_SCANCODE_BYTE) {
+    if (scancode == 0xE0) {      /* EXTENDED_SCANCODE_BYTE */
         extended = true;
-        return; // tunggu byte scancode berikutnya
+        return;                  /* tunggu byte berikutnya */
     }
 
-    // Jika sebelumnya ada prefix 0xE0, gabungkan info extended
     if (extended) {
-        scancode |= 0x80; // tandai scancode extended (bit 7 set)
         extended = false;
+
+        bool is_break = scancode & 0x80;
+        uint8_t ext_make = scancode & 0x7F;   // 0x48, 0x50, 0x4B, 0x4D
+        if (is_break) return;                 // abaikan key-up
+
+        switch (ext_make) {
+            case 0x48: /* ↑ */ if (cursor_row) { cursor_row--; } break;
+            case 0x50: /* ↓ */ if (cursor_row < TERMINAL_HEIGHT-1) { cursor_row++; } break;
+            case 0x4B: /* ← */
+                if (cursor_row || cursor_col) {
+                    if (cursor_col) cursor_col--; else { cursor_row--; cursor_col = TERMINAL_WIDTH-1; }
+                }
+                break;
+            case 0x4D: /* → */
+                cursor_col++;
+                if (cursor_col >= TERMINAL_WIDTH) { cursor_col = 0; cursor_row++; }
+                if (cursor_row >= TERMINAL_HEIGHT) { cursor_row = TERMINAL_HEIGHT - 1; }
+                break;
+        }
+        framebuffer_set_cursor(cursor_row, cursor_col);
+        return;
     }
 
-    bool is_break = (scancode & 0x80) != 0;
+    /* ---------- KEYBOARD NORMAL (tanpa 0xE0) ---------- */
+
+    bool is_break = scancode & 0x80;
     uint8_t make_code = scancode & 0x7F;
 
     if (is_break) {
