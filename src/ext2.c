@@ -4,6 +4,8 @@
 #include "header/stdlib/string.h"
 #include "header/driver/ext2.h"
 
+static struct EXT2Superblock ext2_superblock;
+
 const uint8_t fs_signature[BLOCK_SIZE] = {
     'C', 'o', 'u', 'r', 's', 'e', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ',  ' ',
     'D', 'e', 's', 'i', 'g', 'n', 'e', 'd', ' ', 'b', 'y', ' ', ' ', ' ', ' ',  ' ',
@@ -118,6 +120,79 @@ void init_directory_table(struct EXT2Inode *node, uint32_t inode, uint32_t paren
     node->i_block[0] = (uint32_t)(uintptr_t)block; // Careful: casting pointer to uint32_t (platform dependent)
 }
 
+/**
+ * @brief check whether filesystem signature is missing or not in boot sector
+ *
+ * @return true if memcmp(boot_sector, fs_signature) returning inequality
+ */
+bool is_empty_storage(void) {
+    uint8_t *boot_sector = get_block(BOOT_SECTOR);
+    return memcmp(boot_sector, fs_signature, BLOCK_SIZE) != 0;
+}
+
+/**
+ * @brief create a new EXT2 filesystem. Will write fs_signature into boot sector,
+ * initialize super block, bgd table, block and inode bitmap, and create root directory
+ */
+void create_ext2(void) {
+    uint8_t *block0 = get_block(BOOT_SECTOR);
+    memcpy(block0, fs_signature, BLOCK_SIZE);
+    write_block(BOOT_SECTOR, block0);
+    memset(&ext2_superblock, 0, sizeof(struct EXT2Superblock));
+    ext2_superblock.s_inodes_count = INODES_PER_GROUP * GROUPS_COUNT;
+    ext2_superblock.s_blocks_count = DISK_SPACE / BLOCK_SIZE;
+
+    ext2_superblock.s_r_blocks_count = 0; 
+    ext2_superblock.s_free_blocks_count = ext2_superblock.s_blocks_count - 10; 
+    ext2_superblock.s_free_inodes_count = ext2_superblock.s_inodes_count - 1;  
+    ext2_superblock.s_first_data_block = 1;  
+    ext2_superblock.s_first_ino = 1;       
+    ext2_superblock.s_blocks_per_group = BLOCKS_PER_GROUP;
+    ext2_superblock.s_frags_per_group = 0;   
+    ext2_superblock.s_inodes_per_group = INODES_PER_GROUP;
+    ext2_superblock.s_magic = EXT2_SUPER_MAGIC;
+    ext2_superblock.s_prealloc_blocks = 0;
+    ext2_superblock.s_prealloc_dir_blocks = 0;
+    uint8_t *block1 = get_block(1);
+    memcpy(block1, &ext2_superblock, sizeof(struct EXT2Superblock));
+    write_block(1, block1);
+    memset(&ext2_bgd_table, 0, sizeof(struct EXT2BlockGroupDescriptorTable));
+    uint32_t current_block = 3; 
+
+    for (int i = 0; i < GROUPS_COUNT; i++) {
+        ext2_bgd_table.table[i].bg_block_bitmap = current_block++;
+        ext2_bgd_table.table[i].bg_inode_bitmap = current_block++;
+        ext2_bgd_table.table[i].bg_inode_table = current_block;
+        current_block += INODES_TABLE_BLOCK_COUNT;
+        ext2_bgd_table.table[i].bg_free_blocks_count = BLOCKS_PER_GROUP - (1 + 1 + INODES_TABLE_BLOCK_COUNT);
+        ext2_bgd_table.table[i].bg_free_inodes_count = INODES_PER_GROUP - 1; // root inode dipakai
+        ext2_bgd_table.table[i].bg_used_dirs_count = 1; // root directory
+    }
+
+    uint8_t *block2 = get_block(2);
+    memcpy(block2, &ext2_bgd_table, sizeof(struct EXT2BlockGroupDescriptorTable));
+    write_block(2, block2);
+    uint8_t *inode_table_block = get_block(ext2_bgd_table.table[0].bg_inode_table);
+    memset(inode_table_block, 0, INODES_PER_GROUP * sizeof(struct EXT2Inode));
+    struct EXT2InodeTable *inode_table = (struct EXT2InodeTable *)inode_table_block;
+    init_directory_table(&inode_table->table[0], 1, 1); 
+    write_block(ext2_bgd_table.table[0].bg_inode_table, inode_table_block);
+}
+
+/**
+ * @brief Initialize file system driver state, if is_empty_storage() then create_ext2()
+ * Else, read and cache super block (located at block 1) and bgd table (located at block 2) into state
+ */
+void initialize_filesystem_ext2(void) {
+    if (is_empty_storage()) {
+        create_ext2();
+    } else {
+        uint8_t *block1 = get_block(1);
+        memcpy(&ext2_superblock, block1, sizeof(struct EXT2Superblock));
+        uint8_t *block2 = get_block(2);
+        memcpy(&ext2_bgd_table, block2, sizeof(struct EXT2BlockGroupDescriptorTable));
+    }
+}
 
 /**
  * @brief check whether a directory table has children or not
