@@ -6,6 +6,8 @@
 #include <stdbool.h>
 #include <stddef.h>
 //#include "../stdlib/stdtype.h"
+#include "framebuffer.h"
+#include "../stdlib/string.h"
 
 
 /* -- IF2130 File System constants -- */
@@ -288,6 +290,10 @@ void init_directory_table(struct EXT2Inode *node, uint32_t inode, uint32_t paren
  */
 bool is_empty_storage(void);
 
+struct EXT2Inode* get_inode(uint32_t inode);
+
+struct EXT2DirectoryEntry* get_directory_entry(void *block_data, uint32_t offset);
+
 /**
  * @brief create a new EXT2 filesystem. Will write fs_signature into boot sector,
  * initialize super block, bgd table, block and inode bitmap, and create root directory
@@ -373,7 +379,7 @@ void deallocate_blocks(void *loc, uint32_t blocks);
  * @param bgd_loaded whether bgd is loaded or not
  * @return new last bgd
  */
-uint32_t deallocate_block(uint32_t *locations, uint32_t blocks, struct BlockBuffer *bitmap, uint32_t depth, uint32_t *last_bgd, bool bgd_loaded);
+uint32_t deallocate_block(uint32_t *locations, uint32_t blocks);
 
 /**
  * @brief write node->block in the given node, will allocate
@@ -393,5 +399,11 @@ void allocate_node_blocks(void *ptr, struct EXT2Inode *node, uint32_t prefered_b
  * @param inode location of the node
  */
 void sync_node(struct EXT2Inode *node, uint32_t inode);
+
+uint32_t allocate_block(uint32_t prefered_bgd);
+
+void write_bgdt(void);
+
+void write_superblock(void);
 
 #endif

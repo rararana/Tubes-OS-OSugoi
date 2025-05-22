@@ -4,6 +4,8 @@
     "C_Cpp.default.compilerPath": "/home/clarissant44/os-2025-osugoi/makefile",
     "files.associations": {
         "portio.h": "c",
-        "stddef.h": "c"
+        "stddef.h": "c",
+        "framebuffer.h": "c",
+        "string.h": "c"
     },
 }
