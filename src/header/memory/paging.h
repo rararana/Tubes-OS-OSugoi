@@ -27,14 +27,14 @@ extern struct PageDirectory _paging_kernel_page_directory;
  * ...
  */
 struct PageDirectoryEntryFlag {
-    /* bit 0 */ uint8_t present          : 1;  /* 1 = entry valid             */
-    /* bit 1 */ uint8_t read_write       : 1;  /* 0 = read-only, 1 = R/W       */
+    /* bit 0 */ uint8_t present_bit          : 1;  /* 1 = entry valid             */
+    /* bit 1 */ uint8_t write_bit       : 1;  /* 0 = read-only, 1 = R/W       */
     /* bit 2 */ uint8_t user_supervisor  : 1;  /* 0 = supervisor, 1 = user     */
     /* bit 3 */ uint8_t page_write_through : 1;/* write-through caching policy */
     /* bit 4 */ uint8_t page_cache_disable : 1;/* 1 = caching disabled         */
     /* bit 5 */ uint8_t accessed         : 1;  /* set by CPU on first access   */
     /* bit 6 */ uint8_t dirty            : 1;  /* set by CPU on first write    */
-    /* bit 7 */ uint8_t page_size        : 1;  /* **must be 1** for 4 MiB page */
+    /* bit 7 */ uint8_t use_pagesize_4_mb        : 1;  /* **must be 1** for 4 MiB page */
 } __attribute__((packed));
 
 /**
@@ -59,7 +59,7 @@ struct PageDirectoryEntry {
     uint16_t available    : 3;   /* bits 9-11 : bebas untuk OS         */
     uint16_t pat          : 1;   /* bit 12 : PAT atau reserved         */
     uint16_t reserved_0   : 9;   /* bits 13-21 : harus 0 (PSE-36 off)  */
-    uint16_t frame        : 10;  /* bits 22-31 : phys-addr[31:22]      */
+    uint16_t lower_address: 10;  /* bits 22-31 : phys-addr[31:22]      */
 } __attribute__((packed));
 
 /**
