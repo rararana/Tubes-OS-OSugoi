@@ -22,9 +22,9 @@ void test_ext2_filesystem(void) {
     // Test read_directory function
     struct EXT2DriverRequest dir_request;
     dir_request.buf = read_buffer;
-    dir_request.name = NULL;
-    dir_request.name_len = 0;
-    dir_request.parent_inode = 1;  // Root inode is typically 2 in EXT2
+    dir_request.name = "folder1";
+    dir_request.name_len = 7;
+    dir_request.parent_inode = 2;  // Root inode is typically 2 in EXT2
     dir_request.buffer_size = sizeof(read_buffer);
     dir_request.is_directory = true;
     
