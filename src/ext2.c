@@ -213,6 +213,24 @@ void create_ext2(void) {
  * Else, read and cache super block (located at block 1) and bgd table (located at block 2) into state
  */
 void initialize_filesystem_ext2(void) {
+    uint8_t *boot_sector = get_block(BOOT_SECTOR);
+    
+    // Debug: tampilkan 64 byte pertama boot sector  
+    // int row = 5, col = 0;
+    // for (int i = 0; i < 64; i++) {
+    //     char c = boot_sector[i];
+    //     if (c >= 32 && c <= 126) {
+    //         framebuffer_write(row, col++, c, 0xF, 0);
+    //     } else {
+    //         framebuffer_write(row, col++, '.', 0xF, 0);
+    //     }
+    //     if (col >= 80) {
+    //         row++;
+    //         col = 0;
+    //     }
+    // }
+    
+    // Lanjutkan dengan logic asli
     if (is_empty_storage()) {
         create_ext2();
     } else {
