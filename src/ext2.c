@@ -236,18 +236,18 @@ void initialize_filesystem_ext2(void) {
         create_ext2();
     } else {
         uint8_t *block1 = get_block(SUPERBLOCK_BLOCK_LOCATION);
-        if(!block1) { create_ext2(); return; } 
+        // if(!block1) { create_ext2(); return; } 
         memcpy(&sb, block1, sizeof(struct EXT2Superblock));
         if (sb.s_magic != EXT2_SUPER_MAGIC || sb.s_first_ino != 2) { // Tambahan cek s_first_ino jika perlu
-            create_ext2(); 
+            // create_ext2(); 
             return; 
         } 
 
         uint8_t *block2 = get_block(BGDT_BLOCK_LOCATION);
-        if(!block2) { 
-            create_ext2(); 
-            return; 
-        }
+        // if(!block2) { 
+        //     create_ext2(); 
+        //     return; 
+        // }
         memcpy(&bgdt, block2, sizeof(struct EXT2BlockGroupDescriptorTable));
     }
 }

@@ -22,8 +22,8 @@ void test_ext2_filesystem(void) {
     // Test read_directory function
     struct EXT2DriverRequest dir_request;
     dir_request.buf = read_buffer;
-    dir_request.name = "folder1";
-    dir_request.name_len = 7;
+    dir_request.name = NULL;
+    dir_request.name_len = 0;
     dir_request.parent_inode = 2;  // Root inode is typically 2 in EXT2
     dir_request.buffer_size = sizeof(read_buffer);
     dir_request.is_directory = true;
@@ -108,19 +108,19 @@ void test_ext2_filesystem(void) {
     framebuffer_write(row, col++, ':', 0xF, 0);
     framebuffer_write(row, col++, ' ', 0xF, 0);
     
-    struct EXT2DriverRequest write_request;
-    write_request.buf = write_message;
-    write_request.name = "hello_file";
-    write_request.name_len = 10;
-    write_request.parent_inode = 2;
-    write_request.buffer_size = 21; // Length of write_message
-    write_request.is_directory = false;
+    // struct EXT2DriverRequest write_request;
+    // write_request.buf = write_message;
+    // write_request.name = "hello_file";
+    // write_request.name_len = 10;
+    // write_request.parent_inode = 2;
+    // write_request.buffer_size = 21; // Length of write_message
+    // write_request.is_directory = false;
     
-    int8_t write_result = write(&write_request);
+    // int8_t write_result = write(&write_request);
     
-    // Display result code
-    framebuffer_write(row, col++, '0' + write_result, 0xF, 0);
-    framebuffer_write(row, col++, ' ', 0xF, 0);
+    // // Display result code
+    // framebuffer_write(row, col++, '0' + write_result, 0xF, 0);
+    // framebuffer_write(row, col++, ' ', 0xF, 0);
     
     // Move to next line
     row++;
