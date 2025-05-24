@@ -56,4 +56,13 @@ int strncmp(const char *str1, const char *str2, size_t n);
 
 int strcmp(const char *str1, const char *str2);
 
+/**
+ * C standard strlen, check man strlen or
+ * https://man7.org/linux/man-pages/man3/strlen.3.html for more details
+ *
+ * @param str Pointer to null-terminated string
+ * @return Length of string excluding null terminator
+ */
+size_t strlen(const char *str);
+
 #endif
