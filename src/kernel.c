@@ -71,7 +71,7 @@ void test_ext2_filesystem(void) {
     
     struct EXT2DriverRequest read_request;
     read_request.buf = read_buffer;
-    read_request.name = "laur";
+    read_request.name = "folder1";
     read_request.name_len = 4;
     read_request.parent_inode = 2;
     read_request.buffer_size = 10;
