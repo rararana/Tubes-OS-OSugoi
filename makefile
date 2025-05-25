@@ -7,6 +7,7 @@ CC            = gcc
 SOURCE_FOLDER = src
 OUTPUT_FOLDER = bin
 ISO_NAME      = OS2025
+DISK_NAME     = storage
 
 # Flags
 WARNING_CFLAG = -Wall -Wextra -Werror
@@ -27,6 +28,9 @@ kernel:
 	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/interrupt.c -o $(OUTPUT_FOLDER)/interrupt.o
 	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/idt.c -o $(OUTPUT_FOLDER)/idt.o
 	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/keyboard.c -o $(OUTPUT_FOLDER)/keyboard.o
+	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/disk.c -o $(OUTPUT_FOLDER)/disk.o
+	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/ext2.c -o $(OUTPUT_FOLDER)/ext2.o
+	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/stdlib/string.c -o $(OUTPUT_FOLDER)/string.o
 	@$(LIN) $(LFLAGS) bin/*.o -o $(OUTPUT_FOLDER)/kernel
 	@echo Linking object files and generate elf32...
 
@@ -47,16 +51,39 @@ iso: clean kernel
 	-o $(OUTPUT_FOLDER)/$(ISO_NAME).iso \
 	$(OUTPUT_FOLDER)/iso
 
-# # Create the run target to launch QEMU
-# run: iso
-#  @qemu-system-i386 -s -S -cdrom $(OUTPUT_FOLDER)/$(ISO_NAME).iso
+# Create disk image if it doesn't exist
+disk:
+	@if [ ! -f $(OUTPUT_FOLDER)/$(DISK_NAME).bin ]; then \
+		echo "Creating disk image..."; \
+		qemu-img create -f raw $(OUTPUT_FOLDER)/$(DISK_NAME).bin 4M; \
+	fi
 
-# # Default target (run everything)
+# Run QEMU with both ISO and disk
+run: iso disk
+	@echo "Running QEMU with disk image..."
+	@qemu-system-i386 \
+		-drive file=$(OUTPUT_FOLDER)/$(DISK_NAME).bin,format=raw,if=ide,index=0,media=disk \
+		-cdrom $(OUTPUT_FOLDER)/$(ISO_NAME).iso \
+		-boot order=d
+
+# Run with debug enabled
+debug: iso disk
+	@echo "Running QEMU with disk image in debug mode..."
+	@qemu-system-i386 -s -S \
+		-drive file=$(OUTPUT_FOLDER)/$(DISK_NAME).bin,format=raw,if=ide,index=0,media=disk \
+		-cdrom $(OUTPUT_FOLDER)/$(ISO_NAME).iso \
+		-boot order=d
+
+# Default target
 all: build run
 
-# # Build all the necessary parts
-build: iso
+# Build all the necessary parts
+build: iso disk
 
-# Clean the build files
+# Clean the build files but keep the disk image
 clean:
-	rm -rf *.o *.iso $(OUTPUT_FOLDER)/kernel
+	@rm -rf $(OUTPUT_FOLDER)/.o $(OUTPUT_FOLDER)/.iso $(OUTPUT_FOLDER)/kernel $(OUTPUT_FOLDER)/iso
+
+# Clean everything including disk image
+cleanall: clean
+	@rm -f $(OUTPUT_FOLDER)/$(DISK_NAME).bin
