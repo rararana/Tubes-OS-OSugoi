@@ -6,6 +6,8 @@
 #include <stdbool.h>
 #include <stddef.h>
 //#include "../stdlib/stdtype.h"
+#include "framebuffer.h"
+#include "../stdlib/string.h"
 
 
 /* -- IF2130 File System constants -- */
@@ -19,7 +21,22 @@
 #define INODES_TABLE_BLOCK_COUNT 16u 
 #define INODES_PER_GROUP (INODES_PER_TABLE * INODES_TABLE_BLOCK_COUNT) // number of inodes per group
 
+#define FILESYSTEM_SIGNATURE "IF2130EXT2FS"
+#define FS_SIGNATURE_MAX_LEN 16
+#define EXT2_ROOT_INO 1
+#define ROOT_DIR_PERMISSIONS_OCTAL 0755
 
+#define SUPERBLOCK_LBA 1u
+#define BGDT_LBA 2u
+#define BLOCK_SIZE_BYTES BLOCK_SIZE
+#define PHYSICAL_BLOCKS_PER_LOGICAL_BLOCK (BLOCK_SIZE_BYTES / BLOCK_SIZE)
+
+#define SUPERBLOCK_BLOCK_LOCATION 1
+#define BGDT_BLOCK_LOCATION       2
+
+#define DEFAULT_FILE_PERMISSIONS 0644
+#define ROOT_DIR_PERMISSIONS_OCTAL 0755
+#define DEFAULT_DIR_PERMISSIONS  ROOT_DIR_PERMISSIONS_OCTAL
 
 /**
  * inodes constant 
@@ -69,26 +86,26 @@ struct EXT2Superblock
     uint32_t s_free_blocks_count;   // 32bit value indicating the total number of free blocks, including the number of reserved blocks 
     uint32_t s_free_inodes_count;   // 32bit value indicating the total number of free inodes. This is a sum of all free inodes of all the block groups.
     uint32_t s_first_data_block;    // 32bit value identifying the first data block, in other word the id of the block containing the superblock structure.
+    uint32_t s_blocks_per_group;    
+    uint32_t s_frags_per_group; 
+    uint32_t s_inodes_per_group; 
+    uint16_t s_magic; 
     uint32_t s_first_ino;           // 32bit value indicating the first inode that can be used. Set this to 1, indicating root inode (maybe)
 
-    uint32_t s_blocks_per_group;    
     /** 32bit value indicating the total number of blocks per group. 
      *  This value in combination with s_first_data_block can be used to determine the block groups boundaries. 
      *  Due to volume size boundaries, the last block group might have a smaller number of blocks than what is specified in this field. */
 
-    uint32_t s_frags_per_group; 
     /**
      * 32bit value indicating the total number of fragments per group. It is also used to determine the size of the block bitmap of each block group.
      */
 
-    uint32_t s_inodes_per_group; 
     /**
      * 32bit value indicating the total number of inodes per group. This is also used to determine the size of the inode bitmap of each block group. 
      * Note that you cannot have more than (block size in bytes * 8) inodes per group as the inode bitmap must fit within a single block. 
      * This value must be a perfect multiple of the number of inodes that can fit in a block ((1024<<s_log_block_size)/s_inode_size).
      */
-
-    uint16_t s_magic; // 16bit value indicating the file system type. For ext2, this value is 0xEF53.(DEFINE as EXT2_SUPER_MAGIC)
+// 16bit value indicating the file system type. For ext2, this value is 0xEF53.(DEFINE as EXT2_SUPER_MAGIC)
 
     uint8_t s_prealloc_blocks; // 8bit value indicating the number of blocks to preallocate for files.
     uint8_t s_prealloc_dir_blocks; // 8bit value indicating the number of blocks to preallocate for directories.
@@ -115,7 +132,7 @@ struct EXT2BlockGroupDescriptor
     uint32_t bg_inode_bitmap;
 
     /**
-     * 16bit value indicating the total number of free blocks for the represented group.
+     * 32bit value indicating the total number of free blocks for the represented group.
      */
     uint32_t bg_inode_table;
 
@@ -192,6 +209,7 @@ struct EXT2InodeTable
  * - https://www.nongnu.org/ext2-doc/ext2.html#linked-directories
  */
 
+char* convert_block_to_static_string(const uint8_t *inp_str);
 struct EXT2DirectoryEntry
 {
     uint32_t inode; // 32bit value indicating the inode number of the file entry. A value of 0 indicate that the entry is not used.
@@ -206,7 +224,7 @@ struct EXT2DirectoryEntry
     /**
      * 8bit value indicating the length of the file name.
      */
-    uint16_t name_len;
+    uint8_t name_len;
 
     /**
      * 8bit unsigned value used to indicate file type.
@@ -287,6 +305,13 @@ void init_directory_table(struct EXT2Inode *node, uint32_t inode, uint32_t paren
  * @return true if memcmp(boot_sector, fs_signature) returning inequality
  */
 bool is_empty_storage(void);
+
+struct EXT2Inode* get_inode(uint32_t inode);
+void deallocate_block_recursive(uint32_t block_lba, int level);
+int8_t ext2_add_directory_entry(struct EXT2Inode* parent_inode_obj, 
+                                      const char* name, uint8_t name_len, 
+                                      uint32_t entry_inode_num, uint8_t file_type);
+
 
 /**
  * @brief create a new EXT2 filesystem. Will write fs_signature into boot sector,
@@ -373,7 +398,7 @@ void deallocate_blocks(void *loc, uint32_t blocks);
  * @param bgd_loaded whether bgd is loaded or not
  * @return new last bgd
  */
-uint32_t deallocate_block(uint32_t *locations, uint32_t blocks, struct BlockBuffer *bitmap, uint32_t depth, uint32_t *last_bgd, bool bgd_loaded);
+uint32_t deallocate_block(uint32_t *locations, uint32_t blocks);
 
 /**
  * @brief write node->block in the given node, will allocate
@@ -393,5 +418,13 @@ void allocate_node_blocks(void *ptr, struct EXT2Inode *node, uint32_t prefered_b
  * @param inode location of the node
  */
 void sync_node(struct EXT2Inode *node, uint32_t inode);
+
+uint32_t allocate_block(uint32_t prefered_bgd);
+
+void load_metadata(void);
+
+void write_superblock_to_disk(void);
+
+void write_bgdt_to_disk(void);
 
 #endif

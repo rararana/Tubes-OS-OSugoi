@@ -1,7 +1,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <stddef.h>
-#include "header/text/framebuffer.h"
+#include "header/driver/framebuffer.h"
 #include "header/stdlib/string.h"
 #include "header/cpu/portio.h"
 
@@ -31,6 +31,32 @@ void framebuffer_write(uint8_t row, uint8_t col, char c, uint8_t fg, uint8_t bg)
     *where = ((uint16_t) c) | (((uint16_t) attrib) << 8); // changed
 }
 
+void framebuffer_write_string(uint8_t row, uint8_t col, const char* str, uint8_t fg, uint8_t bg) {
+    uint8_t current_row = row;
+    uint8_t current_col = col;
+    
+    for (int i = 0; str[i] != '\0'; i++) {
+        if (str[i] == '\n') {
+            current_row++;
+            current_col = 0;
+        } else {
+            framebuffer_write(current_row, current_col, str[i], fg, bg);
+            current_col++;
+            
+            // Handle line wrapping
+            if (current_col >= VGA_WIDTH) {
+                current_col = 0;
+                current_row++;
+            }
+        }
+        
+        // Handle screen overflow (optional - you might want to scroll instead)
+        if (current_row >= TERMINAL_HEIGHT) {
+            break;
+        }
+    }
+}
+
 void framebuffer_clear(void) {
     // TODO : Implement
     uint16_t* framebuffer = (uint16_t*) FRAMEBUFFER_MEMORY_OFFSET;
@@ -43,4 +69,3 @@ void framebuffer_clear(void) {
 
     framebuffer_set_cursor(0, 0); // changed dulu gk ada
 }
-

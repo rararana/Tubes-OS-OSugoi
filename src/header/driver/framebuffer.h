@@ -37,6 +37,8 @@ extern uint8_t cursor_row;
  */
 void framebuffer_write(uint8_t row, uint8_t col, char c, uint8_t fg, uint8_t bg);
 
+void framebuffer_write_string(uint8_t row, uint8_t col, const char* str, uint8_t fg, uint8_t bg);
+
 /**
  * Set cursor to specified location. Row and column starts from 0
  * 

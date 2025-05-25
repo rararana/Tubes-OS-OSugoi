@@ -15,7 +15,15 @@
 #define BLOCK_SIZE      512
 #define HALF_BLOCK_SIZE (BLOCK_SIZE/2)
 
+static inline uint16_t in16(uint16_t port) {
+    uint16_t result;
+    __asm__ volatile ("inw %1, %0" : "=a"(result) : "dN"(port));
+    return result;
+}
 
+static inline void out16(uint16_t port, uint16_t data) {
+    __asm__ volatile ("outw %0, %1" : : "a"(data), "dN"(port));
+}
 
 // Block buffer data type - @param buf Byte buffer with size of BLOCK_SIZE
 struct BlockBuffer {
@@ -46,5 +54,8 @@ void read_blocks(void *ptr, uint32_t logical_block_address, uint8_t block_count)
  * @param block_count           How many block to write, starting from block logical_block_address to lba-1
  */
 void write_blocks(const void *ptr, uint32_t logical_block_address, uint8_t block_count);
+
+uint8_t* get_block(uint32_t block_number);
+void write_block(uint32_t block_number, const uint8_t* data);
 
 #endif
