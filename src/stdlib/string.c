@@ -64,3 +64,34 @@ int strcmp(const char *str1, const char *str2) {
     }
     return (unsigned char)*str1 - (unsigned char)*str2;
 }
+
+/**
+ * @brief Copies up to n characters from the string pointed to by src to dest.
+ *
+ * @param dest Pointer to the destination array where the content is to be copied.
+ * @param src  Pointer to the source string.
+ * @param n    Maximum number of characters to be copied from src.
+ * @return char* Returns dest.
+ *
+ * @note If the length of src is less than n, the remainder of dest up to n characters
+ * will be padded with null bytes. If src is longer than n, dest will not be
+ * null-terminated.
+ */
+char *strncpy(char *dest, const char *src, size_t n) {
+    size_t i;
+
+    for (i = 0; i < n && src[i] != '\0'; i++) {
+        dest[i] = src[i];
+    }
+    for ( ; i < n; i++) {
+        dest[i] = '\0';
+    }
+
+    return dest;
+}
+
+size_t strlen(const char *str) {
+    const char *s;
+    for (s = str; *s; ++s);
+    return (s - str);
+}
