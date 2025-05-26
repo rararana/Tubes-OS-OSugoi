@@ -43,6 +43,17 @@
             }
         },
         {
+            "type": "cppbuild",
+            "label": "Build Inserter",
+            "command": "make",
+            "args": ["inserter"],
+            "options": {"cwd": "${workspaceFolder}"},
+            "group": {
+            "kind": "build",
+            "isDefault": true
+            }
+        },
+        {
             "type": "shell",
             "label": "Exit QEMU",
             "command": "pkill -f qemu || test $? -eq 1"
