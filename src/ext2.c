@@ -1007,3 +1007,168 @@ int8_t read_directory(struct EXT2DriverRequest *request){
     read_fs_block(target_dir_inode->i_block[0], request->buf);
     return 0; // Success
 }
+
+int8_t read(struct EXT2DriverRequest request){
+    load_metadata();
+    framebuffer_write_string(25, 0, "read: Entered", 0x0F, 0);
+
+    if (!request.name || request.name_len == 0 || !request.buf) {
+        return -1; 
+    }
+    
+    struct EXT2Inode *parent_inode = get_inode(request.parent_inode);
+    if (!parent_inode) {
+        return 4; 
+    }
+    if (!(parent_inode->i_mode & EXT2_S_IFDIR)) {
+        return 4; 
+    }
+
+    uint32_t file_inode_num = 0;
+    uint8_t dir_block_buffer[BLOCK_SIZE];
+
+    for (int i = 0; i < 12 && parent_inode->i_block[i] != 0; ++i) {
+        read_fs_block(parent_inode->i_block[i], dir_block_buffer);
+        uint32_t offset = 0;
+        while (offset < BLOCK_SIZE) {
+            struct EXT2DirectoryEntry *entry = get_directory_entry(dir_block_buffer, offset);
+            if (entry->inode == 0 && entry->rec_len == 0) break;
+            if (entry->rec_len == 0) break;
+
+            if (entry->inode != 0 && entry->name_len == request.name_len) {
+                if (memcmp(get_entry_name(entry), request.name, request.name_len) == 0) {
+                    file_inode_num = entry->inode;
+                    goto found_entry_for_read; 
+                }
+            }
+            if (offset + entry->rec_len > BLOCK_SIZE) break;
+            offset += entry->rec_len;
+        }
+    }
+
+found_entry_for_read:
+    if (file_inode_num == 0) {
+        return 3; 
+    }
+
+    struct EXT2Inode *file_inode = get_inode(file_inode_num);
+    if (!file_inode) {
+        return 3; 
+    }
+
+    if (!(file_inode->i_mode & EXT2_S_IFREG)) {
+        return 1; 
+    }
+    
+    if (request.buffer_size == 0 && file_inode->i_size > 0) {
+        return 2; 
+    }
+
+
+    uint32_t bytes_to_read_from_file = file_inode->i_size;
+    uint32_t actual_bytes_to_copy_to_buffer = request.buffer_size;
+
+    if (actual_bytes_to_copy_to_buffer > bytes_to_read_from_file) {
+        actual_bytes_to_copy_to_buffer = bytes_to_read_from_file;
+    }
+    
+    if (actual_bytes_to_copy_to_buffer == 0 && file_inode->i_size == 0) { 
+        if(request.buf && request.buffer_size > 0) ((char*)request.buf)[0] = '\0'; 
+        return 0; 
+    }
+    if (actual_bytes_to_copy_to_buffer == 0 && file_inode->i_size > 0){ // Buffer size is 0, but file has content
+        return 2; 
+    }
+
+
+    uint8_t *out_buf_ptr = (uint8_t *)request.buf;
+    uint32_t bytes_read_total = 0;
+    uint8_t temp_data_block_buffer[BLOCK_SIZE];
+
+    for (int i = 0; i < 12 && bytes_read_total < actual_bytes_to_copy_to_buffer; ++i) {
+        if (file_inode->i_block[i] == 0) break; 
+        read_fs_block(file_inode->i_block[i], temp_data_block_buffer);
+        
+        uint32_t bytes_from_this_block = BLOCK_SIZE;
+        if (bytes_read_total + bytes_from_this_block > actual_bytes_to_copy_to_buffer) {
+            bytes_from_this_block = actual_bytes_to_copy_to_buffer - bytes_read_total;
+        }
+        
+        memcpy(out_buf_ptr + bytes_read_total, temp_data_block_buffer, bytes_from_this_block);
+        bytes_read_total += bytes_from_this_block;
+    }
+
+    uint32_t pointers_per_block = BLOCK_SIZE / sizeof(uint32_t);
+    if (bytes_read_total < actual_bytes_to_copy_to_buffer && file_inode->i_block[12] != 0) {
+        uint32_t indirect_block_lba = file_inode->i_block[12];
+        uint32_t indirect_pointers[pointers_per_block];
+        read_fs_block(indirect_block_lba, indirect_pointers);
+
+        for (uint32_t i = 0; i < pointers_per_block && bytes_read_total < actual_bytes_to_copy_to_buffer; ++i) {
+            if (indirect_pointers[i] == 0) break;
+            read_fs_block(indirect_pointers[i], temp_data_block_buffer);
+
+            uint32_t bytes_from_this_block = BLOCK_SIZE;
+            if (bytes_read_total + bytes_from_this_block > actual_bytes_to_copy_to_buffer) {
+                bytes_from_this_block = actual_bytes_to_copy_to_buffer - bytes_read_total;
+            }
+
+            memcpy(out_buf_ptr + bytes_read_total, temp_data_block_buffer, bytes_from_this_block);
+            bytes_read_total += bytes_from_this_block;
+        }
+    }
+    
+    if (bytes_read_total < actual_bytes_to_copy_to_buffer && file_inode->i_block[13] != 0) {
+        uint32_t d_indirect_lba = file_inode->i_block[13];
+        uint32_t d_indirect_pointers[pointers_per_block];
+        read_fs_block(d_indirect_lba, d_indirect_pointers);
+
+        for (uint32_t i = 0; i < pointers_per_block && bytes_read_total < actual_bytes_to_copy_to_buffer; ++i) {
+            if (d_indirect_pointers[i] == 0) break;
+            uint32_t s_indirect_lba = d_indirect_pointers[i];
+            uint32_t s_indirect_pointers[pointers_per_block];
+            read_fs_block(s_indirect_lba, s_indirect_pointers);
+
+            for (uint32_t j = 0; j < pointers_per_block && bytes_read_total < actual_bytes_to_copy_to_buffer; ++j) {
+                if (s_indirect_pointers[j] == 0) break;
+                read_fs_block(s_indirect_pointers[j], temp_data_block_buffer);
+
+                uint32_t bytes_from_this_block = BLOCK_SIZE;
+                if (bytes_read_total + bytes_from_this_block > actual_bytes_to_copy_to_buffer) {
+                    bytes_from_this_block = actual_bytes_to_copy_to_buffer - bytes_read_total;
+                }
+                memcpy(out_buf_ptr + bytes_read_total, temp_data_block_buffer, bytes_from_this_block);
+                bytes_read_total += bytes_from_this_block;
+            }
+        }
+    }
+    return 0; 
+}
+
+// Helper function to get inode by name (simplified for testing)
+struct EXT2Inode* get_inode_by_name_from_parent(uint32_t parent_inode_num, const char* name, uint8_t name_len) {
+    struct EXT2Inode* parent_inode = get_inode(parent_inode_num);
+    if (!parent_inode || !(parent_inode->i_mode & EXT2_S_IFDIR)) {
+        return NULL;
+    }
+
+    uint8_t dir_block_buffer[BLOCK_SIZE];
+    for (int i = 0; i < 12 && parent_inode->i_block[i] != 0; ++i) {
+        read_fs_block(parent_inode->i_block[i], dir_block_buffer);
+        uint32_t offset = 0;
+        while (offset < BLOCK_SIZE) {
+            struct EXT2DirectoryEntry* entry = get_directory_entry(dir_block_buffer, offset);
+            if (entry->inode == 0 && entry->rec_len == 0) break;
+            if (entry->rec_len == 0) break;
+
+            if (entry->inode != 0 && entry->name_len == name_len) {
+                if (memcmp(get_entry_name(entry), name, name_len) == 0) {
+                    return get_inode(entry->inode);
+                }
+            }
+            if (offset + entry->rec_len > BLOCK_SIZE) break;
+            offset += entry->rec_len;
+        }
+    }
+    return NULL;
+}

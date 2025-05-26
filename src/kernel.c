@@ -155,6 +155,47 @@ void test_ext2_read_directory(void) {
 }
 
 
+void test_ext2_read_file(void) {
+    framebuffer_write_string(17, 0, "test_ext2_read_file: Reading 'testfile1'...", 0x0F, 0x00);
+    
+    struct EXT2DriverRequest read_file_req;
+    char file_to_read_name[] = "testfile1";
+    uint8_t file_buffer[256]; // Buffer untuk konten file
+    char msg_buffer[TERMINAL_WIDTH + 1];
+
+    read_file_req.name = file_to_read_name;
+    read_file_req.name_len = strlen(file_to_read_name);
+    read_file_req.parent_inode = EXT2_ROOT_INO;
+    read_file_req.buf = file_buffer;
+    read_file_req.buffer_size = sizeof(file_buffer) -1; // Sisakan ruang untuk null terminator
+    read_file_req.is_directory = false;
+
+    int8_t result = read(read_file_req); // read() menerima by value sesuai ext2.h
+
+    if (result == 0) {
+        // Cari ukuran file sebenarnya untuk null-terminate dengan benar
+        struct EXT2Inode* file_inode = get_inode_by_name_from_parent(EXT2_ROOT_INO, file_to_read_name, strlen(file_to_read_name));
+        uint32_t bytes_actually_in_file = 0;
+        if (file_inode) {
+            bytes_actually_in_file = file_inode->i_size;
+        }
+        
+        uint32_t bytes_to_display = read_file_req.buffer_size;
+        if (bytes_actually_in_file < read_file_req.buffer_size) {
+            bytes_to_display = bytes_actually_in_file;
+        }
+        file_buffer[bytes_to_display] = '\0'; // Null-terminate
+
+        sprintf(msg_buffer, "Read '%s' OK: %s", file_to_read_name, (char*)file_buffer);
+        framebuffer_write_string(18, 0, msg_buffer, 0x0A, 0x00);
+
+    } else {
+        sprintf(msg_buffer, "Fail read file '%s'. Err: %d", file_to_read_name, result);
+        framebuffer_write_string(18, 0, msg_buffer, 0xCF, 0x00);
+    }
+     framebuffer_write_string(TERMINAL_HEIGHT -2, 0, "test_ext2_read_file: Finished.", 0x0F, 0x00);
+}
+
 void kernel_setup(void) {
     // Initialize system components
     load_gdt(&_gdt_gdtr);
@@ -168,9 +209,11 @@ void kernel_setup(void) {
     
     initialize_filesystem_ext2();
 
-    test_ext2_write();
-    test_ext2_write1();
-    test_ext2_read_directory(); 
+    // test_ext2_write();
+    // test_ext2_write1();
+    // test_ext2_read_directory(); 
+
+    test_ext2_read_file();
     
     while (true);
 }
