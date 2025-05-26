@@ -55,4 +55,7 @@ void read_blocks(void *ptr, uint32_t logical_block_address, uint8_t block_count)
  */
 void write_blocks(const void *ptr, uint32_t logical_block_address, uint8_t block_count);
 
+uint8_t* get_block(uint32_t block_number);
+void write_block(uint32_t block_number, const uint8_t* data);
+
 #endif

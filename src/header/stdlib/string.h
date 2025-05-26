@@ -3,6 +3,8 @@
 
 #include <stdint.h>
 #include <stddef.h>
+#include <stdarg.h> 
+#include <stdbool.h>
 
 /**
  * C standard memset, check man memset or
@@ -51,5 +53,12 @@ int memcmp(const void *s1, const void *s2, size_t n);
  * @return Pointer dest
 */
 void *memmove(void *dest, const void *src, size_t n);
+
+char *strncpy(char *dest, const char *src, size_t n) ;
+
+size_t strlen(const char *str);
+
+int sprintf(char *str, const char *format, ...);
+
 
 #endif

@@ -9,6 +9,9 @@
 #define ATA_STATUS_RDY  0x40  // Drive is ready
 #define ATA_STATUS_BSY  0x80  // Drive is busy
 
+static struct BlockBuffer block_cache;
+static uint32_t cached_block_number = 0xFFFFFFFF; // Invalid block number initially
+
 // Maximum timeout loop iterations
 #define ATA_TIMEOUT     1000000
 
@@ -94,4 +97,28 @@ void write_blocks(const void *ptr, uint32_t logical_block_address, uint8_t block
     if (!ATA_busy_wait()) return;
     out(0x1F7, 0xE7);  // FLUSH CACHE command
     ATA_busy_wait();   // Wait for completion
+}
+
+uint8_t* get_block(uint32_t block_number) {
+    // Check if requested block is already cached
+    if (cached_block_number != block_number) {
+        // Cache miss - read new block
+        read_blocks(&block_cache, block_number, 1);
+        cached_block_number = block_number;
+    }
+    
+    return block_cache.buf;
+}
+
+void write_block(uint32_t block_number, const uint8_t* data) {
+    // Copy data to block buffer
+    for (int i = 0; i < BLOCK_SIZE; i++) {
+        block_cache.buf[i] = data[i];
+    }
+    
+    // Write to disk
+    write_blocks(&block_cache, block_number, 1);
+    
+    // Update cache info
+    cached_block_number = block_number;
 }
