@@ -11,6 +11,7 @@
 #include "header/stdlib/string.h" 
 #include "header/memory/paging.h"
 
+
 extern struct PageDirectory _paging_kernel_page_directory;
 char msg_buffer[80];
 int i = 1;
@@ -36,6 +37,7 @@ void kernel_setup(void) {
     keyboard_state_activate();
 
     initialize_filesystem_ext2();
+    framebuffer_write_string(8, 0, "Filesystem initialized.", 0x0F, 0x00);
 
     // Allocate first 4 MiB virtual memory
     paging_allocate_user_page_frame(&_paging_kernel_page_directory, (uint8_t*) 0);
@@ -49,9 +51,14 @@ void kernel_setup(void) {
     // test_ext2_write1();
     // test_ext2_read_directory(); 
     // test_ext2_read_file();
+  
+    // TEST DELETE
+    //  test_ext2_delete_file();
+    //  test_ext2_delete_folder();
 
     // TEST PAGING
     // test_paging();
+ 
 }
 
 
@@ -140,8 +147,7 @@ void kernel_setup(void) {
 //     }
 
 //     struct EXT2DriverRequest folder_request;
-//     char folder_name[] = "testfolder";
-    
+//     char folder_name[] = "testfolder";    
 //     folder_request.buf = NULL; 
 //     folder_request.name = folder_name;
 //     folder_request.name_len = strlen(folder_name);
@@ -298,5 +304,57 @@ void kernel_setup(void) {
 //         framebuffer_write_string(18, 0, msg_buffer, 0xCF, 0x00);
 //     }
 //      framebuffer_write_string(TERMINAL_HEIGHT -2, 0, "test_ext2_read_file: Finished.", 0x0F, 0x00);
+// }
+
+// void test_ext2_delete_file(void) {
+//     framebuffer_write_string(9, 0, "test_ext2_delete: Deleting 'testfile'...", 0x0F, 0x00);
+//     char msg_buffer[TERMINAL_WIDTH + 1];
+
+//     struct EXT2DriverRequest del_req;
+//     char file_to_delete[] = "testfile";
+
+//     del_req.name = file_to_delete;
+//     del_req.name_len = strlen(file_to_delete);
+//     del_req.parent_inode = EXT2_ROOT_INO;
+//     del_req.buf = NULL; // Tidak digunakan untuk delete
+//     del_req.buffer_size = 0; // Tidak digunakan untuk delete
+//     del_req.is_directory = false; // Menghapus file
+
+//     int8_t result = delete(del_req); // delete() menerima by value sesuai ext2.h
+
+//     if (result == 0) {
+//         sprintf(msg_buffer, "File '%s' deleted successfully from root.", file_to_delete);
+//         framebuffer_write_string(10, 0, msg_buffer, 0x0A, 0x00);
+//     } else {
+//         sprintf(msg_buffer, "Failed to delete '%s'. Error: %d", file_to_delete, result);
+//         framebuffer_write_string(10, 0, msg_buffer, 0xCF, 0x00);
+//     }
+//     framebuffer_write_string(TERMINAL_HEIGHT -1, 0, "test_ext2_delete: Finished.", 0x0F, 0x00);
+// }
+
+// void test_ext2_delete_folder(void) {
+//     framebuffer_write_string(9, 0, "test_ext2_delete: Deleting 'testfolder'...", 0x0F, 0x00);
+//     char msg_buffer[TERMINAL_WIDTH + 1];
+
+//     struct EXT2DriverRequest del_req;
+//     char folder_to_delete[] = "testfolder";
+
+//     del_req.name = folder_to_delete;
+//     del_req.name_len = strlen(folder_to_delete);
+//     del_req.parent_inode = EXT2_ROOT_INO;
+//     del_req.buf = NULL; // Tidak digunakan untuk delete
+//     del_req.buffer_size = 0; // Tidak digunakan untuk delete
+//     del_req.is_directory = true; // Menghapus Folder
+
+//     int8_t result = delete(del_req); // delete() menerima by value sesuai ext2.h
+
+//     if (result == 0) {
+//         sprintf(msg_buffer, "Folder '%s' deleted successfully from root.", folder_to_delete);
+//         framebuffer_write_string(10, 0, msg_buffer, 0x0A, 0x00);
+//     } else {
+//         sprintf(msg_buffer, "Failed to delete '%s'. Error: %d", folder_to_delete, result);
+//         framebuffer_write_string(10, 0, msg_buffer, 0xCF, 0x00);
+//     }
+//     framebuffer_write_string(TERMINAL_HEIGHT -1, 0, "test_ext2_delete: Finished.", 0x0F, 0x00);
 // }
 

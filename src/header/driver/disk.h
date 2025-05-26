@@ -54,8 +54,4 @@ void read_blocks(void *ptr, uint32_t logical_block_address, uint8_t block_count)
  * @param block_count           How many block to write, starting from block logical_block_address to lba-1
  */
 void write_blocks(const void *ptr, uint32_t logical_block_address, uint8_t block_count);
-
-uint8_t* get_block(uint32_t block_number);
-void write_block(uint32_t block_number, const uint8_t* data);
-
 #endif

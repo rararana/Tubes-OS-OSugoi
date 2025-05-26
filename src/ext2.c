@@ -23,9 +23,9 @@ const uint8_t boot_sector[BLOCK_SIZE] = {
     [BLOCK_SIZE-1] = 'k',
 };
 
-static void write_fs_block(uint32_t lba, const void* buffer) {
-    write_blocks(buffer, lba, 1);
-}
+// static void write_blocks(uint32_t lba, const void* buffer) {
+//     write_blocks(buffer, lba, 1);
+// }
 
 static void read_fs_block(uint32_t lba, void* buffer) {
     read_blocks(buffer, lba, 1);
@@ -130,7 +130,7 @@ void write_superblock_to_disk(void) {
          temp_buffer[BLOCK_SIZE - 2] = 'O';
          temp_buffer[BLOCK_SIZE - 1] = 'K';
     }
-    write_fs_block(SUPERBLOCK_LBA, temp_buffer);
+    write_blocks(temp_buffer, SUPERBLOCK_LBA, 1);
 }
 
 void write_bgdt_to_disk(void) {
@@ -144,7 +144,7 @@ void write_bgdt_to_disk(void) {
             copy_size = BLOCK_SIZE;
         }
         memcpy(temp_buffer, bgdt_ptr + (i * BLOCK_SIZE), copy_size);
-        write_fs_block(BGDT_LBA + i, temp_buffer);
+        write_blocks(temp_buffer, BGDT_LBA + i, 1);
     }
 }
 
@@ -209,7 +209,7 @@ void sync_node(struct EXT2Inode *node_data, uint32_t inode_num) {
     uint8_t temp_inode_table_block_buffer[BLOCK_SIZE];
     read_fs_block(inode_block_lba, temp_inode_table_block_buffer);
     memcpy(temp_inode_table_block_buffer + offset_in_block, node_data, INODE_SIZE);
-    write_fs_block(inode_block_lba, temp_inode_table_block_buffer);
+    write_blocks(temp_inode_table_block_buffer, inode_block_lba, 1);
 }
 
 uint32_t allocate_block(uint32_t prefered_bgd_idx) {
@@ -257,7 +257,7 @@ uint32_t allocate_block(uint32_t prefered_bgd_idx) {
 
 
                     set_bitmap_bit(block_bitmap_buffer, bit_idx);
-                    write_fs_block(current_bgd->bg_block_bitmap, block_bitmap_buffer);
+                    write_blocks(block_bitmap_buffer, current_bgd->bg_block_bitmap, 1);
 
                     current_bgd->bg_free_blocks_count--;
                     sb.s_free_blocks_count--;
@@ -282,19 +282,7 @@ uint32_t allocate_node(void) {
         uint8_t inode_bitmap_buffer[BLOCK_SIZE];
         read_fs_block(current_bgd->bg_inode_bitmap, inode_bitmap_buffer);
 
-        // Inode 0 tidak digunakan, inode 1 (EXT2_ROOT_INO) sudah dipakai.
-        // Pencarian dimulai dari indeks lokal yang sesuai.
         uint32_t start_local_idx = 0;
-        if (group_idx == inode_to_bgd(EXT2_ROOT_INO) && sb.s_first_ino > 1) {
-             // Jika s_first_ino lebih besar dari 1, dan ini adalah grup root,
-             // kita bisa mulai mencari setelah inode yang dicadangkan.
-             // Namun, untuk EXT2_ROOT_INO=1, kita cari dari 0 (untuk inode 1).
-             // EXT2_ROOT_INO adalah 1-based. local_idx_0_based adalah 0-based.
-             // Jika EXT2_ROOT_INO adalah 1, local_idx_0_based adalah 0.
-             // Jika kita ingin inode setelah root, start_local_idx = inode_to_local(EXT2_ROOT_INO) + 1
-             // Untuk sekarang, kita cari semua bit yang kosong.
-        }
-
 
         for (uint32_t local_idx_0_based = start_local_idx; local_idx_0_based < INODES_PER_GROUP; local_idx_0_based++) {
             uint32_t byte_idx = local_idx_0_based / 8;
@@ -304,12 +292,12 @@ uint32_t allocate_node(void) {
 
             if (!(inode_bitmap_buffer[byte_idx] & bit_mask)) { 
                 uint32_t global_inode_num = (group_idx * INODES_PER_GROUP) + local_idx_0_based + 1;
-                if (global_inode_num < sb.s_first_ino && global_inode_num != EXT2_ROOT_INO) { // Lewati inode cadangan kecuali root
+                if (global_inode_num < sb.s_first_ino && global_inode_num != EXT2_ROOT_INO) { 
                     continue;
                 }
 
                 set_bitmap_bit(inode_bitmap_buffer, local_idx_0_based);
-                write_fs_block(current_bgd->bg_inode_bitmap, inode_bitmap_buffer); 
+                write_blocks(inode_bitmap_buffer, current_bgd->bg_inode_bitmap, 1); 
 
                 current_bgd->bg_free_inodes_count--;
                 sb.s_free_inodes_count--;
@@ -346,7 +334,7 @@ static void deallocate_block_recursive_helper(uint32_t block_lba, int level) {
 
         if ((block_bitmap_buffer[bit_idx_in_group / 8] >> (bit_idx_in_group % 8)) & 1) { 
             clear_bitmap_bit(block_bitmap_buffer, bit_idx_in_group);
-            write_fs_block(current_bgd->bg_block_bitmap, block_bitmap_buffer);
+            write_blocks(block_bitmap_buffer, current_bgd->bg_block_bitmap, 1);
 
             current_bgd->bg_free_blocks_count++;
             sb.s_free_blocks_count++;
@@ -394,7 +382,7 @@ void deallocate_node(uint32_t inode_num) {
     }
 
     clear_bitmap_bit(inode_bitmap_buffer, local_idx_0_based);
-    write_fs_block(current_bgd->bg_inode_bitmap, inode_bitmap_buffer);
+    write_blocks(inode_bitmap_buffer, current_bgd->bg_inode_bitmap, 1);
 
     current_bgd->bg_free_inodes_count++;
     sb.s_free_inodes_count++;
@@ -457,7 +445,7 @@ void init_directory_table(struct EXT2Inode *node, uint32_t inode_num_param, uint
     memcpy(get_entry_name(dot_dot_entry), "..", 2);
     dot_dot_entry->rec_len = BLOCK_SIZE - current_offset; 
     
-    write_fs_block(node->i_block[0], dir_data_buffer); 
+    write_blocks(dir_data_buffer, node->i_block[0], 1); 
 }
 
 void allocate_node_blocks(void *ptr_data_to_write, struct EXT2Inode *node, uint32_t prefered_bgd_idx) {
@@ -498,7 +486,7 @@ void allocate_node_blocks(void *ptr_data_to_write, struct EXT2Inode *node, uint3
             memcpy(temp_write_buffer, current_data_ptr, bytes_this_block);
             current_data_ptr += bytes_this_block;
         }
-        write_fs_block(new_block_lba, temp_write_buffer);
+        write_blocks(temp_write_buffer, new_block_lba, 1);
         
         remaining_bytes_to_write -= bytes_this_block;
         allocated_blocks_count++;
@@ -525,11 +513,11 @@ void allocate_node_blocks(void *ptr_data_to_write, struct EXT2Inode *node, uint3
                 memcpy(temp_write_buffer, current_data_ptr, bytes_this_block);
                 current_data_ptr += bytes_this_block;
             }
-            write_fs_block(data_lba, temp_write_buffer);
+            write_blocks(temp_write_buffer, data_lba, 1);
             remaining_bytes_to_write -= bytes_this_block;
             allocated_blocks_count++;
         }
-        write_fs_block(indirect_lba, indirect_pointers_buffer);
+        write_blocks(indirect_pointers_buffer, indirect_lba, 1);
     }
 
     if (allocated_blocks_count < blocks_needed && node->i_block[13] == 0) { 
@@ -559,13 +547,13 @@ void allocate_node_blocks(void *ptr_data_to_write, struct EXT2Inode *node, uint3
                     memcpy(temp_write_buffer, current_data_ptr, bytes_this_block);
                     current_data_ptr += bytes_this_block;
                 }
-                write_fs_block(data_lba, temp_write_buffer);
+                write_blocks(temp_write_buffer, data_lba, 1);
                 remaining_bytes_to_write -= bytes_this_block;
                 allocated_blocks_count++;
             }
-            write_fs_block(s_indirect_lba, s_indirect_pointers_buffer);
+            write_blocks(s_indirect_pointers_buffer, s_indirect_lba, 1);
         }
-        write_fs_block(d_indirect_lba, d_indirect_pointers_buffer);
+        write_blocks(d_indirect_pointers_buffer, d_indirect_lba, 1);
     }
     
     if (allocated_blocks_count < blocks_needed) { 
@@ -665,13 +653,11 @@ void create_ext2(void) {
              uint32_t root_dir_data_lba = bgdt.table[i].bg_inode_table + INODES_TABLE_BLOCK_COUNT;
              set_bitmap_bit(local_bitmap_buffer, (root_dir_data_lba % BLOCKS_PER_GROUP));
         }
-        write_fs_block(bgdt.table[i].bg_block_bitmap, local_bitmap_buffer);
+        write_blocks(local_bitmap_buffer, bgdt.table[i].bg_block_bitmap, 1);
 
         memset(local_bitmap_buffer, 0, BLOCK_SIZE);
-        // Inode cadangan (1 sampai sb.s_first_ino - 1) harus ditandai juga jika ada
         // Untuk EXT2_ROOT_INO = 1, dan sb.s_first_ino = 1, hanya root yang perlu ditandai
         if (i == inode_to_bgd(EXT2_ROOT_INO)) {
-             // Tandai inode yang dicadangkan sebelum root (jika ada)
             for (uint32_t r_ino = 1; r_ino < EXT2_ROOT_INO; ++r_ino) {
                  if (inode_to_bgd(r_ino) == i) {
                     set_bitmap_bit(local_bitmap_buffer, inode_to_local(r_ino));
@@ -679,7 +665,7 @@ void create_ext2(void) {
             }
             set_bitmap_bit(local_bitmap_buffer, inode_to_local(EXT2_ROOT_INO));
         }
-        write_fs_block(bgdt.table[i].bg_inode_bitmap, local_bitmap_buffer);
+        write_blocks(local_bitmap_buffer, bgdt.table[i].bg_inode_bitmap, 1);
     }
     framebuffer_write_string(4, 0, "Bitmaps written.", 0x0A, 0x00);
 
@@ -870,20 +856,18 @@ int8_t ext2_add_directory_entry(struct EXT2Inode* parent_inode_obj,
             if (entry->rec_len == 0) { break;  }
             
             uint16_t actual_len_of_current_entry = 0;
-            if(entry->inode != 0) { // Hanya hitung actual_len jika entri valid
+            if(entry->inode != 0) { 
                 actual_len_of_current_entry = get_entry_record_len(entry->name_len);
             }
 
 
-            if (entry->inode == 0 ) { // Slot kosong (mungkin dari delete)
+            if (entry->inode == 0 ) { 
                 if (entry->rec_len >= needed_len) { // Cukup ruang di slot kosong ini
                     entry->inode = entry_inode_num;
                     entry->name_len = name_len;
                     entry->file_type = file_type;
                     memcpy(get_entry_name(entry), name, name_len);
-                    // rec_len bisa tetap (jika slotnya pas) atau dipecah jika terlalu besar
-                    // Untuk sekarang, kita pakai rec_len yang ada jika cukup
-                    write_fs_block(parent_inode_obj->i_block[i], dir_block_buffer);
+                    write_blocks(dir_block_buffer, parent_inode_obj->i_block[i], 1);
                     return 0;
                 }
             } else { // Entri terpakai, coba pecah jika ada ruang
@@ -898,11 +882,11 @@ int8_t ext2_add_directory_entry(struct EXT2Inode* parent_inode_obj,
                     memcpy(get_entry_name(new_entry), name, name_len);
                     new_entry->rec_len = old_rec_len - actual_len_of_current_entry;
                     
-                    write_fs_block(parent_inode_obj->i_block[i], dir_block_buffer);
+                    write_blocks(dir_block_buffer, parent_inode_obj->i_block[i], 1);
                     return 0;
                 }
             }
-            if (current_offset + entry->rec_len > BLOCK_SIZE) break; // Mencegah infinite loop jika rec_len salah
+            if (current_offset + entry->rec_len > BLOCK_SIZE) break;
             if (entry->rec_len < get_entry_record_len(0)) break; // rec_len terlalu kecil
             current_offset += entry->rec_len;
         }
@@ -913,16 +897,16 @@ int8_t ext2_add_directory_entry(struct EXT2Inode* parent_inode_obj,
 int8_t read_directory(struct EXT2DriverRequest *request){
     load_metadata();
     if (!request || !request->buf || request->buffer_size < BLOCK_SIZE) {
-        return -1; // Invalid request or buffer too small
+        return -1; 
     }
 
     struct EXT2Inode *dir_inode = get_inode(request->parent_inode);
     if (!dir_inode) {
-        return 3; // Parent folder invalid (or not found)
+        return 3; 
     }
 
     if (!(dir_inode->i_mode & EXT2_S_IFDIR)) {
-        return 3; // Parent is not a directory
+        return 3; 
     }
     
     uint32_t target_inode_num = 0;
@@ -937,9 +921,6 @@ int8_t read_directory(struct EXT2DriverRequest *request){
         if (!(current_dir_inode->i_mode & EXT2_S_IFDIR)) return 1; // Not a folder
         target_is_dir_type = true;
     } else if (request->name_len == 2 && request->name[0] == '.' && request->name[1] == '.') {
-        // Find parent of parent_inode. This is more complex and usually handled by higher FS layers or specific logic.
-        // For root, parent is root. For others, it's stored in ".." entry.
-        // For simplicity here, we'll assume parent_inode is not root and we need to read its ".."
         if (request->parent_inode == EXT2_ROOT_INO) {
             target_inode_num = EXT2_ROOT_INO;
         } else {
@@ -993,14 +974,14 @@ int8_t read_directory(struct EXT2DriverRequest *request){
         if (!target_is_dir_type) return 1; // Found, but it's not a folder
     }
 
-    if (target_inode_num == 0) return 2; // Should have been caught, but safety
+    if (target_inode_num == 0) return 2; 
 
     struct EXT2Inode *target_dir_inode = get_inode(target_inode_num);
     if (!target_dir_inode) return 2; // Target directory inode not found
     if (!(target_dir_inode->i_mode & EXT2_S_IFDIR)) return 1; // Target is not a folder
 
     if (target_dir_inode->i_block[0] == 0) { // Directory has no data blocks (empty except . and .. which should be in a block)
-        memset(request->buf, 0, BLOCK_SIZE); // Return empty block
+        memset(request->buf, 0, BLOCK_SIZE); 
         return 0; 
     }
 
@@ -1144,6 +1125,113 @@ found_entry_for_read:
     }
     return 0; 
 }
+
+int8_t delete(struct EXT2DriverRequest request) { 
+    load_metadata();
+    framebuffer_write_string(26, 0, "delete: Entered", 0x0F, 0x00);
+
+    if (!request.name || request.name_len == 0) {
+        return -1; 
+    }
+
+    struct EXT2Inode *parent_inode_obj = get_inode(request.parent_inode);
+    if (!parent_inode_obj) {
+        return 3; 
+    }
+    if (!(parent_inode_obj->i_mode & EXT2_S_IFDIR)) {
+        return 3; 
+    }
+    
+    uint8_t dir_block_buffer[BLOCK_SIZE];
+    uint32_t target_inode_num = 0;
+    uint32_t entry_block_lba = 0;
+    uint32_t entry_offset_in_block = 0;
+    bool entry_found = false;
+
+
+    for (int i = 0; i < 12 && parent_inode_obj->i_block[i] != 0 && !entry_found; ++i) {
+        read_fs_block(parent_inode_obj->i_block[i], dir_block_buffer);
+        uint32_t current_offset = 0;
+
+        while (current_offset < BLOCK_SIZE) {
+            struct EXT2DirectoryEntry *entry = get_directory_entry(dir_block_buffer, current_offset);
+            if (entry->inode == 0 && entry->rec_len == 0) break;
+            if (entry->rec_len == 0) break;
+
+            if (entry->inode != 0 && entry->name_len == request.name_len) {
+                if (memcmp(get_entry_name(entry), request.name, request.name_len) == 0) {
+                    target_inode_num = entry->inode;
+                    entry_block_lba = parent_inode_obj->i_block[i];
+                    entry_offset_in_block = current_offset;
+                    entry_found = true;
+                    // prev_entry_ptr is now correctly identified as 'prev_entry_candidate' before this entry
+                    goto found_entry_for_delete_func_delete; 
+                }
+            }
+            if (current_offset + entry->rec_len > BLOCK_SIZE) break;
+            current_offset += entry->rec_len;
+        }
+    }
+
+found_entry_for_delete_func_delete:
+    if (!entry_found || target_inode_num == 0) {
+        return 1; 
+    }
+
+    struct EXT2Inode *target_inode = get_inode(target_inode_num);
+    if (!target_inode) {
+        return 1; 
+    }
+
+    if (request.is_directory) {
+        if (!(target_inode->i_mode & EXT2_S_IFDIR)) {
+            return -1; 
+        }
+        if (!is_directory_empty(target_inode_num)) {
+            return 2; 
+        }
+    } else { 
+        if (!(target_inode->i_mode & EXT2_S_IFREG)) {
+             return -1; 
+        }
+    }
+    
+    read_fs_block(entry_block_lba, dir_block_buffer);
+    struct EXT2DirectoryEntry *entry_to_delete = get_directory_entry(dir_block_buffer, entry_offset_in_block);
+    
+    struct EXT2DirectoryEntry *actual_prev_entry = NULL;
+    if (entry_offset_in_block > 0) {
+        uint32_t scan_offset = 0;
+        while(scan_offset < entry_offset_in_block) {
+            struct EXT2DirectoryEntry *current_scan_entry = get_directory_entry(dir_block_buffer, scan_offset);
+            if (current_scan_entry->rec_len == 0 || scan_offset + current_scan_entry->rec_len > BLOCK_SIZE) break; 
+            if (scan_offset + current_scan_entry->rec_len == entry_offset_in_block) {
+                actual_prev_entry = current_scan_entry;
+                break;
+            }
+            scan_offset += current_scan_entry->rec_len;
+        }
+    }
+
+
+    if (actual_prev_entry != NULL && actual_prev_entry->inode != 0) { 
+        actual_prev_entry->rec_len += entry_to_delete->rec_len;
+        memset(entry_to_delete, 0, get_entry_record_len(entry_to_delete->name_len) < entry_to_delete->rec_len ? get_entry_record_len(entry_to_delete->name_len) : entry_to_delete->rec_len);
+
+    } else { 
+         entry_to_delete->inode = 0; 
+    }
+    write_blocks(dir_block_buffer, entry_block_lba, 1);
+
+    deallocate_node(target_inode_num); 
+
+    write_superblock_to_disk(); 
+    write_bgdt_to_disk();       
+
+    return 0; 
+}
+
+
 
 // Helper function to get inode by name (simplified for testing)
 struct EXT2Inode* get_inode_by_name_from_parent(uint32_t parent_inode_num, const char* name, uint8_t name_len) {
