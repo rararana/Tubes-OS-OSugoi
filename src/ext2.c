@@ -1145,6 +1145,88 @@ found_entry_for_read:
     return 0; 
 }
 
+int8_t delete(struct EXT2DriverRequest request) {
+    load_metadata();
+    framebuffer_write_string(11, 0, "delete: Entered", 0x0F, 0x00);
+
+    if (!request.name || request.name_len == 0) {
+        return -1; // Invalid parameters
+    }
+
+    struct EXT2Inode *parent_inode_obj = get_inode(request.parent_inode);
+    if (!parent_inode_obj) {
+        return 3; // Parent folder invalid (not found)
+    }
+    if (!(parent_inode_obj->i_mode & EXT2_S_IFDIR)) {
+        return 3; // Parent is not a directory
+    }
+
+    uint8_t dir_block_buffer[BLOCK_SIZE];
+    uint32_t target_inode_num = 0;
+    uint32_t entry_block_lba = 0;
+    uint32_t entry_offset_in_block = 0;
+    bool entry_found = false;
+
+    for (int i = 0; i < 12 && parent_inode_obj->i_block[i] != 0 && !entry_found; ++i) {
+        read_fs_block(parent_inode_obj->i_block[i], dir_block_buffer);
+        uint32_t current_offset = 0;
+        while (current_offset < BLOCK_SIZE) {
+            struct EXT2DirectoryEntry *entry = get_directory_entry(dir_block_buffer, current_offset);
+            if (entry->inode == 0 && entry->rec_len == 0) break;
+            if (entry->rec_len == 0) break;
+
+            if (entry->inode != 0 && entry->name_len == request.name_len) {
+                if (memcmp(get_entry_name(entry), request.name, request.name_len) == 0) {
+                    target_inode_num = entry->inode;
+                    entry_block_lba = parent_inode_obj->i_block[i];
+                    entry_offset_in_block = current_offset;
+                    entry_found = true;
+                    goto found_entry_for_delete; 
+                }
+            }
+            if (current_offset + entry->rec_len > BLOCK_SIZE) break;
+            current_offset += entry->rec_len;
+        }
+    }
+
+found_entry_for_delete:
+    if (!entry_found || target_inode_num == 0) {
+        return 1; // Not found
+    }
+
+    struct EXT2Inode *target_inode = get_inode(target_inode_num);
+    if (!target_inode) {
+        return 1; // Not found (inode data could not be retrieved)
+    }
+
+    if (request.is_directory) {
+        if (!(target_inode->i_mode & EXT2_S_IFDIR)) {
+            return -1; // Mismatch: request says dir, but it's a file
+        }
+        if (!is_directory_empty(target_inode_num)) {
+            return 2; // Folder is not empty
+        }
+    } else { // Deleting a file
+        if (!(target_inode->i_mode & EXT2_S_IFREG)) {
+             return -1; // Mismatch: request says file, but it's a dir
+        }
+    }
+    
+    read_fs_block(entry_block_lba, dir_block_buffer);
+    struct EXT2DirectoryEntry *entry_to_delete = get_directory_entry(dir_block_buffer, entry_offset_in_block);
+    entry_to_delete->inode = 0; 
+
+    write_fs_block(entry_block_lba, dir_block_buffer);
+
+    deallocate_node(target_inode_num); // This function already syncs SB and BGDT
+
+    write_superblock_to_disk(); 
+    write_bgdt_to_disk();      
+
+    return 0; // Success
+}
+
+
 // Helper function to get inode by name (simplified for testing)
 struct EXT2Inode* get_inode_by_name_from_parent(uint32_t parent_inode_num, const char* name, uint8_t name_len) {
     struct EXT2Inode* parent_inode = get_inode(parent_inode_num);

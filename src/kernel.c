@@ -263,13 +263,39 @@ void test_ext2_read_file(void) {
         file_buffer[bytes_to_display] = '\0'; 
 
         sprintf(msg_buffer, "Read '%s/%s' OK: %s",folder_to_find_name, file_to_read_name, (char*)file_buffer);
-        framebuffer_write_string(24, 0, msg_buffer, 0x0A, 0x00);
+        framebuffer_write_string(10, 0, msg_buffer, 0x0A, 0x00);
 
     } else {
         sprintf(msg_buffer, "Fail read file '%s/%s'. Err: %d",folder_to_find_name, file_to_read_name, result);
-        framebuffer_write_string(24, 0, msg_buffer, 0xCF, 0x00);
+        framebuffer_write_string(10, 0, msg_buffer, 0xCF, 0x00);
     }
      framebuffer_write_string(TERMINAL_HEIGHT -2, 0, "test_ext2_read_file: Finished.", 0x0F, 0x00);
+}
+
+void test_ext2_delete(void) {
+    framebuffer_write_string(9, 0, "test_ext2_delete: Deleting 'testfile'...", 0x0F, 0x00);
+    char msg_buffer[TERMINAL_WIDTH + 1];
+
+    struct EXT2DriverRequest del_req;
+    char file_to_delete[] = "testfile";
+
+    del_req.name = file_to_delete;
+    del_req.name_len = strlen(file_to_delete);
+    del_req.parent_inode = EXT2_ROOT_INO;
+    del_req.buf = NULL; // Tidak digunakan untuk delete
+    del_req.buffer_size = 0; // Tidak digunakan untuk delete
+    del_req.is_directory = false; // Menghapus file
+
+    int8_t result = delete(del_req); // delete() menerima by value sesuai ext2.h
+
+    if (result == 0) {
+        sprintf(msg_buffer, "File '%s' deleted successfully from root.", file_to_delete);
+        framebuffer_write_string(10, 0, msg_buffer, 0x0A, 0x00);
+    } else {
+        sprintf(msg_buffer, "Failed to delete '%s'. Error: %d", file_to_delete, result);
+        framebuffer_write_string(10, 0, msg_buffer, 0xCF, 0x00);
+    }
+    framebuffer_write_string(TERMINAL_HEIGHT -1, 0, "test_ext2_delete: Finished.", 0x0F, 0x00);
 }
 
 
@@ -290,6 +316,8 @@ void kernel_setup(void) {
     test_ext2_write1();
     test_ext2_read_directory(); 
     // test_ext2_read_file(); 
+
+    // test_ext2_delete();
     
     while (true);
 }
