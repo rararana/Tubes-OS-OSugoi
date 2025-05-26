@@ -39,6 +39,9 @@ void pic_remap(void) {
 
 void main_interrupt_handler(struct InterruptFrame frame) {
     switch (frame.int_number) {
+        case PAGE_FAULT:
+            __asm__("hlt");
+            break;
         case(PIC1+IRQ_KEYBOARD):
             keyboard_isr();
             pic_ack(IRQ_KEYBOARD);
