@@ -9,8 +9,8 @@
 #define ATA_STATUS_RDY  0x40  // Drive is ready
 #define ATA_STATUS_BSY  0x80  // Drive is busy
 
-static struct BlockBuffer block_cache;
-static uint32_t cached_block_number = 0xFFFFFFFF; // Invalid block number initially
+// static struct BlockBuffer block_cache;
+// static uint32_t cached_block_number = 0xFFFFFFFF; // Invalid block number initially
 
 // Maximum timeout loop iterations
 #define ATA_TIMEOUT     1000000
