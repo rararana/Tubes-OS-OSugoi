@@ -1,4 +1,5 @@
 #include "header/driver/syscall-command.h"
+#include "header/driver/framebuffer.h"
 
 static int VGA_WIDTH = 80;
 
@@ -12,7 +13,7 @@ int8_t syscall_putchar(char* buffer, uint32_t text_color, CursorPosition* cursor
 }
 
 int8_t syscall_puts(char* buffer, PutsAttribute* p, CursorPosition* cursor_position){
-    for(int32_t i=0; i<(*p).count; i++){
+    for(uint32_t i=0; i<(*p).count; i++){
         syscall_putchar(buffer+i, (*p).text_color, cursor_position);
         (*cursor_position).col++;
     }
