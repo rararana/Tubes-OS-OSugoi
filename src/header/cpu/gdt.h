@@ -28,6 +28,14 @@ extern struct GDTR _gdt_gdtr;
  * @param base_mid     8-bit middle-bit base address
  * @param type_bit     4-bit contain type flags
  * @param non_system   1-bit contain system
+ * @param privilege     2-bit contain descriptor privilege level (DPL)
+ * @param valid_bit       1-bit contain segment existence in memory (P)
+ * @param segment_high  4-bit higher-bit segment limit
+ * @param available_bit 1-bit contain free-use bit (AVL)
+ * @param long_modebit 1-bit contain 64-bit code existence (L)
+ * @param opr_32_bit       1   
+ * @param granularity   1-bit contain scaling of segment limit field (G)
+ * @param base_high     8-bit higher base address
  */
 struct SegmentDescriptor {
     // First 32-bit
@@ -39,15 +47,15 @@ struct SegmentDescriptor {
     uint8_t base_mid;
     uint8_t type_bit   : 4;
     uint8_t non_system : 1;
-    uint8_t dpl        : 2;      // Descriptor Privilege Level (0-3)
-    uint8_t present    : 1;      // Present bit (1 = Valid)
+    uint8_t privilege  : 2;      // Descriptor Privilege Level (0-3)
+    uint8_t valid_bit    : 1;      // valid_bit bit (1 = Valid)
 
     // Next 16 bits (Bit 48 - 63)
-    uint8_t segment_limit_high : 4; // Segment limit (16-19)
-    uint8_t available          : 1; // Available for software use
-    uint8_t long_mode          : 1; // 1 = 64-bit, 0 = 32-bit
-    uint8_t db                 : 1; // 1 = 32-bit, 0 = 16-bit
-    uint8_t granularity        : 1; // 1 = 4KB, 0 = Byte-based
+    uint8_t segment_high  : 4; // Segment limit (16-19)
+    uint8_t available_bit : 1; // Available for software use
+    uint8_t long_mode     : 1; // 1 = 64-bit, 0 = 32-bit
+    uint8_t opr_32_bit    : 1; // 1 = 32-bit, 0 = 16-bit
+    uint8_t granularity   : 1; // 1 = 4KB, 0 = Byte-based
     uint8_t base_high;              // Base address (24-31)
     
 

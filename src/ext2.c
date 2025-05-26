@@ -585,7 +585,7 @@ void create_ext2(void) {
 
     sb.s_inodes_count = INODES_PER_GROUP * GROUPS_COUNT;
     sb.s_blocks_count = DISK_SPACE / BLOCK_SIZE;
-    sb.s_r_blocks_count = 0;
+    //sb.s_r_blocks_count = 0;
     sb.s_first_data_block = SUPERBLOCK_LBA;
     sb.s_blocks_per_group = BLOCKS_PER_GROUP;
     sb.s_frags_per_group = BLOCKS_PER_GROUP;
@@ -761,7 +761,7 @@ void initialize_filesystem_ext2(void) {
 
 int8_t write(struct EXT2DriverRequest *request) {
     load_metadata();
-    framebuffer_write_string(10, 0, "write: Entered", 0x0F, 0);
+    // framebuffer_write_string(10, 0, "write: Entered", 0x0F, 0);
 
     if (!request || !request->name || request->name_len == 0) {
         return -1; 
@@ -1010,7 +1010,7 @@ int8_t read_directory(struct EXT2DriverRequest *request){
 
 int8_t read(struct EXT2DriverRequest request){
     load_metadata();
-    framebuffer_write_string(25, 0, "read: Entered", 0x0F, 0);
+    // framebuffer_write_string(25, 0, "read: Entered", 0x0F, 0);
 
     if (!request.name || request.name_len == 0 || !request.buf) {
         return -1; 

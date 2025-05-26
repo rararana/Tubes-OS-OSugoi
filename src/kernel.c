@@ -41,7 +41,9 @@ void kernel_setup(void) {
     paging_allocate_user_page_frame(&_paging_kernel_page_directory, (uint8_t*) 0);
 
     framebuffer_write_string(0, 10, "Cek poin", 0xF, 0);    
-       
+    // Panggil eksekusi user program (shell) di alamat 0x0
+    kernel_execute_user_program((uint8_t*)0);
+
     while (true);
 
     // TEST READ WRITE 
