@@ -17,6 +17,28 @@ void test_ext2_write(void) {
     framebuffer_write_string(10, 0, "test_ext2_write: Starting tests...", 0x0F, 0x00);
     int8_t result;
 
+    // 2. Membuat file "testfile" dengan konten di root directory
+    struct EXT2DriverRequest file_request;
+    char file_name[] = "testfile";
+    char file_content[] = "lorem ipsum dolor sit amet";
+
+    file_request.buf = (void*)file_content;
+    file_request.name = file_name;
+    file_request.name_len = strlen(file_name);
+    file_request.parent_inode = EXT2_ROOT_INO; // Parent adalah root directory
+    file_request.buffer_size = strlen(file_content);
+    file_request.is_directory = false;
+
+    result = write(&file_request);
+    if (result == 0) {
+        framebuffer_write_string(12, 0, "File 'testfile' created successfully.", 0x0A, 0x00);
+    } else {
+        char err_msg_file[] = "Failed to create file 'testfile'. Error: X";
+        if (result < 0) err_msg_file[strlen(err_msg_file)-1] = '0' - result;
+        else err_msg_file[strlen(err_msg_file)-1] = '0' + result;
+        framebuffer_write_string(12, 0, err_msg_file, 0xCF, 0x00);
+    }
+
     // 1. Membuat folder "testfolder" di root directory
     struct EXT2DriverRequest folder_request;
     char folder_name[] = "testfolder";
@@ -40,27 +62,6 @@ void test_ext2_write(void) {
         framebuffer_write_string(11, 0, err_msg_folder, 0xCF, 0x00);
     }
 
-    // 2. Membuat file "testfile" dengan konten di root directory
-    struct EXT2DriverRequest file_request;
-    char file_name[] = "testfile";
-    char file_content[] = "lorem ipsum dolor sit amet";
-
-    file_request.buf = (void*)file_content;
-    file_request.name = file_name;
-    file_request.name_len = strlen(file_name);
-    file_request.parent_inode = EXT2_ROOT_INO; // Parent adalah root directory
-    file_request.buffer_size = strlen(file_content);
-    file_request.is_directory = false;
-
-    result = write(&file_request);
-    if (result == 0) {
-        framebuffer_write_string(12, 0, "File 'testfile' created successfully.", 0x0A, 0x00);
-    } else {
-        char err_msg_file[] = "Failed to create file 'testfile'. Error: X";
-        if (result < 0) err_msg_file[strlen(err_msg_file)-1] = '0' - result;
-        else err_msg_file[strlen(err_msg_file)-1] = '0' + result;
-        framebuffer_write_string(12, 0, err_msg_file, 0xCF, 0x00);
-    }
 
     framebuffer_write_string(13, 0, "test_ext2_write: Tests finished.", 0x0F, 0x00);
 }
