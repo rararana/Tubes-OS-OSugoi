@@ -909,3 +909,101 @@ int8_t ext2_add_directory_entry(struct EXT2Inode* parent_inode_obj,
     }
     return -1; 
 }
+
+int8_t read_directory(struct EXT2DriverRequest *request){
+    load_metadata();
+    if (!request || !request->buf || request->buffer_size < BLOCK_SIZE) {
+        return -1; // Invalid request or buffer too small
+    }
+
+    struct EXT2Inode *dir_inode = get_inode(request->parent_inode);
+    if (!dir_inode) {
+        return 3; // Parent folder invalid (or not found)
+    }
+
+    if (!(dir_inode->i_mode & EXT2_S_IFDIR)) {
+        return 3; // Parent is not a directory
+    }
+    
+    uint32_t target_inode_num = 0;
+    bool target_is_dir_type = false;
+
+    // If name is "." or "..", or if name is empty (read current dir specified by parent_inode)
+    if ( (request->name_len == 1 && request->name[0] == '.') || 
+         (request->name_len == 0 && request->parent_inode != 0) ) {
+        target_inode_num = request->parent_inode;
+        struct EXT2Inode *current_dir_inode = get_inode(target_inode_num);
+        if (!current_dir_inode) return 2; // Not found
+        if (!(current_dir_inode->i_mode & EXT2_S_IFDIR)) return 1; // Not a folder
+        target_is_dir_type = true;
+    } else if (request->name_len == 2 && request->name[0] == '.' && request->name[1] == '.') {
+        // Find parent of parent_inode. This is more complex and usually handled by higher FS layers or specific logic.
+        // For root, parent is root. For others, it's stored in ".." entry.
+        // For simplicity here, we'll assume parent_inode is not root and we need to read its ".."
+        if (request->parent_inode == EXT2_ROOT_INO) {
+            target_inode_num = EXT2_ROOT_INO;
+        } else {
+            uint8_t parent_dir_block_buffer[BLOCK_SIZE];
+            bool found_dot_dot = false;
+            for(int i=0; i < 12 && dir_inode->i_block[i] != 0 && !found_dot_dot; ++i) {
+                read_fs_block(dir_inode->i_block[i], parent_dir_block_buffer);
+                uint32_t offset = 0;
+                while(offset < BLOCK_SIZE) {
+                    struct EXT2DirectoryEntry *entry = get_directory_entry(parent_dir_block_buffer, offset);
+                    if(entry->inode == 0 && entry->rec_len == 0) break;
+                    if(entry->rec_len == 0) break;
+                    if(entry->name_len == 2 && get_entry_name(entry)[0] == '.' && get_entry_name(entry)[1] == '.'){
+                        target_inode_num = entry->inode;
+                        found_dot_dot = true;
+                        break;
+                    }
+                    offset += entry->rec_len;
+                }
+            }
+            if(!found_dot_dot) return 2; // ".." not found
+        }
+        struct EXT2Inode *actual_parent_inode = get_inode(target_inode_num);
+        if (!actual_parent_inode) return 2; // Not found
+        if (!(actual_parent_inode->i_mode & EXT2_S_IFDIR)) return 1; // Not a folder
+        target_is_dir_type = true;
+
+    } else { // Find specific entry by name
+        uint8_t search_dir_block_buffer[BLOCK_SIZE];
+        bool found = false;
+        for (int i = 0; i < 12 && dir_inode->i_block[i] != 0 && !found; ++i) {
+            read_fs_block(dir_inode->i_block[i], search_dir_block_buffer);
+            uint32_t offset = 0;
+            while (offset < BLOCK_SIZE) {
+                struct EXT2DirectoryEntry *entry = get_directory_entry(search_dir_block_buffer, offset);
+                if (entry->inode == 0 && entry->rec_len == 0) break;
+                if (entry->rec_len == 0) break;
+
+                if (entry->inode != 0 && entry->name_len == request->name_len) {
+                    if (memcmp(get_entry_name(entry), request->name, request->name_len) == 0) {
+                        target_inode_num = entry->inode;
+                        if (entry->file_type == EXT2_FT_DIR) target_is_dir_type = true;
+                        found = true;
+                        break;
+                    }
+                }
+                offset += entry->rec_len;
+            }
+        }
+        if (!found) return 2; // Folder/entry not found
+        if (!target_is_dir_type) return 1; // Found, but it's not a folder
+    }
+
+    if (target_inode_num == 0) return 2; // Should have been caught, but safety
+
+    struct EXT2Inode *target_dir_inode = get_inode(target_inode_num);
+    if (!target_dir_inode) return 2; // Target directory inode not found
+    if (!(target_dir_inode->i_mode & EXT2_S_IFDIR)) return 1; // Target is not a folder
+
+    if (target_dir_inode->i_block[0] == 0) { // Directory has no data blocks (empty except . and .. which should be in a block)
+        memset(request->buf, 0, BLOCK_SIZE); // Return empty block
+        return 0; 
+    }
+
+    read_fs_block(target_dir_inode->i_block[0], request->buf);
+    return 0; // Success
+}
