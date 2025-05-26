@@ -307,7 +307,6 @@ void init_directory_table(struct EXT2Inode *node, uint32_t inode, uint32_t paren
 bool is_empty_storage(void);
 
 struct EXT2Inode* get_inode(uint32_t inode);
-void deallocate_block_recursive(uint32_t block_lba, int level);
 int8_t ext2_add_directory_entry(struct EXT2Inode* parent_inode_obj, 
                                       const char* name, uint8_t name_len, 
                                       uint32_t entry_inode_num, uint8_t file_type);
@@ -427,4 +426,5 @@ void write_superblock_to_disk(void);
 
 void write_bgdt_to_disk(void);
 
+struct EXT2Inode* get_inode_by_name_from_parent(uint32_t parent_inode_num, const char* name, uint8_t name_len);
 #endif
