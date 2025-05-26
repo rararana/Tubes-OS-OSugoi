@@ -6,166 +6,154 @@
 #include "header/cpu/idt.h"
 #include "header/driver/keyboard.h"
 #include "header/driver/disk.h"
-#include "header/driver/ext2.h"
+#include "header/driver/ext2.h" 
 #include <stdbool.h>
+#include "header/stdlib/string.h" 
 
-// Buffer for read operations
-char read_buffer[256];
-char write_message[] = " hello back to sister";
+void test_ext2_write(void) {
+    framebuffer_write_string(9, 0, "test_ext2_write: Starting tests...", 0x0F, 0x00);
+    int8_t result;
+    char msg_buffer[80];
 
-void test_ext2_filesystem(void) {
-    int row = 1, col = 0;
-    
-    // Initialize the filesystem
-    initialize_filesystem_ext2();
-    
-    // Test read_directory function
-    struct EXT2DriverRequest dir_request;
-    dir_request.buf = read_buffer;
-    dir_request.name = NULL;
-    dir_request.name_len = 0;
-    dir_request.parent_inode = 2;  // Root inode is typically 2 in EXT2
-    dir_request.buffer_size = sizeof(read_buffer);
-    dir_request.is_directory = true;
-    
-    // Write "DIR:" at start
-    framebuffer_write(row, col++, 'D', 0xF, 0);
-    framebuffer_write(row, col++, 'I', 0xF, 0);
-    framebuffer_write(row, col++, 'R', 0xF, 0);
-    framebuffer_write(row, col++, ':', 0xF, 0);
-    framebuffer_write(row, col++, ' ', 0xF, 0);
-    
-    int8_t dir_result = read_directory(&dir_request);
-    
-    // Display result code
-    framebuffer_write(row, col++, '0' + dir_result, 0xF, 0);
-    framebuffer_write(row, col++, ' ', 0xF, 0);
-    
-    if (dir_result == 0) {
-        // Display raw directory data
-        for (uint32_t i = 0; i < 60 && i < dir_request.buffer_size; i++) {
-            char c = read_buffer[i];
-            if (c >= 32 && c <= 126) {
-                framebuffer_write(row, col++, c, 0xF, 0);
-            } else {
-                framebuffer_write(row, col++, '.', 0xF, 0);
-            }
-            if (col >= 80) {
-                row++;
-                col = 0;
-            }
-        }
+    struct EXT2DriverRequest file_request;
+    char file_name[] = "testfile";
+    char file_content[] = "lorem ipsum dolor sit amet";
+
+    file_request.buf = (void*)file_content;
+    file_request.name = file_name;
+    file_request.name_len = strlen(file_name);
+    file_request.parent_inode = EXT2_ROOT_INO; 
+    file_request.buffer_size = strlen(file_content);
+    file_request.is_directory = false;
+
+    result = write(&file_request);
+    if (result == 0) {
+        sprintf(msg_buffer, "File '%s' created.", file_name);
+        framebuffer_write_string(10, 0, msg_buffer, 0x0A, 0x00);
+    } else {
+        sprintf(msg_buffer, "Fail file '%s'. Err: %d", file_name, result);
+        framebuffer_write_string(10, 0, msg_buffer, 0xCF, 0x00);
     }
+
+    struct EXT2DriverRequest folder_request;
+    char folder_name[] = "testfolder";
     
-    // Move to next line
-    row++;
-    col = 0;
-    
-    // Test read function (read the file named "laur")
-    framebuffer_write(row, col++, 'R', 0xF, 0);
-    framebuffer_write(row, col++, 'E', 0xF, 0);
-    framebuffer_write(row, col++, 'A', 0xF, 0);
-    framebuffer_write(row, col++, 'D', 0xF, 0);
-    framebuffer_write(row, col++, ':', 0xF, 0);
-    framebuffer_write(row, col++, ' ', 0xF, 0);
-    
-    struct EXT2DriverRequest read_request;
-    read_request.buf = read_buffer;
-    read_request.name = "laur";
-    read_request.name_len = 4;
-    read_request.parent_inode = 2;
-    read_request.buffer_size = 10;
-    read_request.is_directory = false;
-    
-    int8_t read_result = read(read_request);
-    
-    // Display result code
-    framebuffer_write(row, col++, '0' + read_result, 0xF, 0);
-    framebuffer_write(row, col++, ' ', 0xF, 0);
-    
-    if (read_result == 0) {
-        // Display first 10 characters
-        for (uint32_t i = 0; i < 10; i++) {
-            char c = read_buffer[i];
-            if (c >= 32 && c <= 126) {
-                framebuffer_write(row, col++, c, 0xF, 0);
-            } else {
-                framebuffer_write(row, col++, '.', 0xF, 0);
-            }
-        }
+    folder_request.buf = NULL; 
+    folder_request.name = folder_name;
+    folder_request.name_len = strlen(folder_name);
+    folder_request.parent_inode = EXT2_ROOT_INO; 
+    folder_request.buffer_size = 0; 
+    folder_request.is_directory = true; 
+
+    result = write(&folder_request);
+    if (result == 0) {
+        sprintf(msg_buffer, "Folder '%s' created.", folder_name);
+        framebuffer_write_string(11, 0, msg_buffer, 0x0A, 0x00);
+    } else {
+        sprintf(msg_buffer, "Fail folder '%s'. Err: %d", folder_name, result);
+        framebuffer_write_string(11, 0, msg_buffer, 0xCF, 0x00);
     }
-    
-    // Move to next line
-    row++;
-    col = 0;
-    
-    // Test write function
-    framebuffer_write(row, col++, 'W', 0xF, 0);
-    framebuffer_write(row, col++, 'R', 0xF, 0);
-    framebuffer_write(row, col++, 'I', 0xF, 0);
-    framebuffer_write(row, col++, 'T', 0xF, 0);
-    framebuffer_write(row, col++, 'E', 0xF, 0);
-    framebuffer_write(row, col++, ':', 0xF, 0);
-    framebuffer_write(row, col++, ' ', 0xF, 0);
-    
-    struct EXT2DriverRequest write_request;
-    write_request.buf = write_message;
-    write_request.name = "hello_file";
-    write_request.name_len = 10;
-    write_request.parent_inode = 2;
-    write_request.buffer_size = 21; // Length of write_message
-    write_request.is_directory = false;
-    
-    int8_t write_result = write(&write_request);
-    
-    // Display result code
-    framebuffer_write(row, col++, '0' + write_result, 0xF, 0);
-    framebuffer_write(row, col++, ' ', 0xF, 0);
-    
-    // Move to next line
-    row++;
-    col = 0;
-    
-    // Verify write by reading back
-    framebuffer_write(row, col++, 'V', 0xF, 0);
-    framebuffer_write(row, col++, 'E', 0xF, 0);
-    framebuffer_write(row, col++, 'R', 0xF, 0);
-    framebuffer_write(row, col++, 'I', 0xF, 0);
-    framebuffer_write(row, col++, 'F', 0xF, 0);
-    framebuffer_write(row, col++, 'Y', 0xF, 0);
-    framebuffer_write(row, col++, ':', 0xF, 0);
-    framebuffer_write(row, col++, ' ', 0xF, 0);
-    
-    struct EXT2DriverRequest verify_request;
-    verify_request.buf = read_buffer;
-    verify_request.name = "hello_file";
-    verify_request.name_len = 10;
-    verify_request.parent_inode = 2;
-    verify_request.buffer_size = 21;
-    verify_request.is_directory = false;
-    
-    int8_t verify_result = read(verify_request);
-    
-    // Display result code
-    framebuffer_write(row, col++, '0' + verify_result, 0xF, 0);
-    framebuffer_write(row, col++, ' ', 0xF, 0);
-    
-    if (verify_result == 0) {
-        // Display the content we read back
-        for (uint32_t i = 0; i < 21; i++) {
-            char c = read_buffer[i];
-            if (c >= 32 && c <= 126) {
-                framebuffer_write(row, col++, c, 0xF, 0);
-            } else {
-                framebuffer_write(row, col++, '.', 0xF, 0);
-            }
-            if (col >= 80) {
-                row++;
-                col = 0;
-            }
-        }
-    }
+
+    framebuffer_write_string(12, 0, "test_ext2_write: Tests finished.", 0x0F, 0x00);
 }
+
+void test_ext2_write1(void) {
+    framebuffer_write_string(13, 0, "test_ext2_write1: Starting...", 0x0F, 0x00);
+    int8_t result;
+    char msg_buffer[80];
+
+    struct EXT2DriverRequest file_request;
+    char file_name[] = "testfile1";
+    char file_content[] = "lorem ipsum dolor sit";
+
+    file_request.buf = (void*)file_content;
+    file_request.name = file_name;
+    file_request.name_len = strlen(file_name);
+    file_request.parent_inode = EXT2_ROOT_INO; 
+    file_request.buffer_size = strlen(file_content);
+    file_request.is_directory = false;
+
+    result = write(&file_request);
+    if (result == 0) {
+        sprintf(msg_buffer, "File '%s' created.", file_name);
+        framebuffer_write_string(14, 0, msg_buffer, 0x0A, 0x00);
+    } else {
+        sprintf(msg_buffer, "Fail file '%s'. Err: %d", file_name, result);
+        framebuffer_write_string(14, 0, msg_buffer, 0xCF, 0x00);
+    }
+
+    struct EXT2DriverRequest folder_request;
+    char folder_name[] = "testfolder1";
+    
+    folder_request.buf = NULL; 
+    folder_request.name = folder_name;
+    folder_request.name_len = strlen(folder_name);
+    folder_request.parent_inode = EXT2_ROOT_INO; 
+    folder_request.buffer_size = 0; 
+    folder_request.is_directory = true; 
+
+    result = write(&folder_request);
+    if (result == 0) {
+        sprintf(msg_buffer, "Folder '%s' created.", folder_name);
+        framebuffer_write_string(15, 0, msg_buffer, 0x0A, 0x00);
+    } else {
+        sprintf(msg_buffer, "Fail folder '%s'. Err: %d", folder_name, result);
+        framebuffer_write_string(15, 0, msg_buffer, 0xCF, 0x00);
+    }
+
+    framebuffer_write_string(16, 0, "test_ext2_write1: Finished.", 0x0F, 0x00);
+}
+
+void test_ext2_read_directory(void) {
+    
+    struct EXT2DriverRequest read_req;
+    uint8_t dir_buffer[BLOCK_SIZE]; // Buffer untuk menampung data direktori (512 bytes)
+    char entry_display_buffer[TERMINAL_WIDTH + 1]; // Buffer untuk menampilkan nama entri
+
+    read_req.buf = dir_buffer;
+    read_req.name_len = 0; // Untuk membaca direktori saat ini (parent_inode)
+    read_req.name = NULL;  // Tidak perlu nama spesifik jika membaca parent_inode
+    read_req.parent_inode = EXT2_ROOT_INO;
+    read_req.buffer_size = BLOCK_SIZE;
+    read_req.is_directory = true; // Tidak terlalu relevan untuk read_directory, tapi di-set
+
+    int8_t result = read_directory(&read_req);
+
+    if (result == 0) {
+        framebuffer_write_string(17, 0, "Root directory read success. Entries:", 0x0A, 0x00);
+        uint32_t offset = 0;
+        int line = 18;
+        while (offset < BLOCK_SIZE && line < TERMINAL_HEIGHT -1) {
+            struct EXT2DirectoryEntry *entry = get_directory_entry(dir_buffer, offset);
+
+            if (entry->inode == 0 && entry->rec_len == 0) break; 
+            if (entry->rec_len == 0) break; 
+
+            if (entry->inode != 0) {
+                char *name = get_entry_name(entry);
+                uint8_t name_length_to_copy = entry->name_len;
+                if (name_length_to_copy > TERMINAL_WIDTH - 10) { // Sisakan ruang untuk tipe
+                    name_length_to_copy = TERMINAL_WIDTH - 10;
+                }
+                
+                memcpy(entry_display_buffer, name, name_length_to_copy);
+                entry_display_buffer[name_length_to_copy] = '\0'; 
+
+                framebuffer_write_string(line++, 2, entry_display_buffer, 0x0F, 0x00);
+            }
+            
+            if (offset + entry->rec_len > BLOCK_SIZE) break;
+            offset += entry->rec_len;
+        }
+    } else {
+        char err_msg_read_dir[] = "Failed to read root directory. Error: X";
+        if (result < 0) err_msg_read_dir[strlen(err_msg_read_dir)-1] = '0' - result;
+        else err_msg_read_dir[strlen(err_msg_read_dir)-1] = '0' + result;
+        framebuffer_write_string(18, 0, err_msg_read_dir, 0xCF, 0x00);
+    }
+    framebuffer_write_string(TERMINAL_HEIGHT -1, 0, "test_ext2_read_directory: Finished.", 0x0F, 0x00);
+}
+
 
 void kernel_setup(void) {
     // Initialize system components
@@ -175,12 +163,14 @@ void kernel_setup(void) {
     activate_keyboard_interrupt();
     framebuffer_clear();
     framebuffer_set_cursor(0, 0);
-   
+    
     keyboard_state_activate();
     
-    // Test EXT2 filesystem functions
-    test_ext2_filesystem();
+    initialize_filesystem_ext2();
+
+    test_ext2_write();
+    test_ext2_write1();
+    test_ext2_read_directory(); 
     
-    // Infinite loop to keep the kernel running
     while (true);
 }

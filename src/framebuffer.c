@@ -69,4 +69,3 @@ void framebuffer_clear(void) {
 
     framebuffer_set_cursor(0, 0); // changed dulu gk ada
 }
-
