@@ -1145,6 +1145,113 @@ found_entry_for_read:
     return 0; 
 }
 
+int8_t delete(struct EXT2DriverRequest request) { 
+    load_metadata();
+    framebuffer_write_string(26, 0, "delete: Entered", 0x0F, 0x00);
+
+    if (!request.name || request.name_len == 0) {
+        return -1; 
+    }
+
+    struct EXT2Inode *parent_inode_obj = get_inode(request.parent_inode);
+    if (!parent_inode_obj) {
+        return 3; 
+    }
+    if (!(parent_inode_obj->i_mode & EXT2_S_IFDIR)) {
+        return 3; 
+    }
+    
+    uint8_t dir_block_buffer[BLOCK_SIZE];
+    uint32_t target_inode_num = 0;
+    uint32_t entry_block_lba = 0;
+    uint32_t entry_offset_in_block = 0;
+    bool entry_found = false;
+
+
+    for (int i = 0; i < 12 && parent_inode_obj->i_block[i] != 0 && !entry_found; ++i) {
+        read_fs_block(parent_inode_obj->i_block[i], dir_block_buffer);
+        uint32_t current_offset = 0;
+
+        while (current_offset < BLOCK_SIZE) {
+            struct EXT2DirectoryEntry *entry = get_directory_entry(dir_block_buffer, current_offset);
+            if (entry->inode == 0 && entry->rec_len == 0) break;
+            if (entry->rec_len == 0) break;
+
+            if (entry->inode != 0 && entry->name_len == request.name_len) {
+                if (memcmp(get_entry_name(entry), request.name, request.name_len) == 0) {
+                    target_inode_num = entry->inode;
+                    entry_block_lba = parent_inode_obj->i_block[i];
+                    entry_offset_in_block = current_offset;
+                    entry_found = true;
+                    // prev_entry_ptr is now correctly identified as 'prev_entry_candidate' before this entry
+                    goto found_entry_for_delete_func_delete; 
+                }
+            }
+            if (current_offset + entry->rec_len > BLOCK_SIZE) break;
+            current_offset += entry->rec_len;
+        }
+    }
+
+found_entry_for_delete_func_delete:
+    if (!entry_found || target_inode_num == 0) {
+        return 1; 
+    }
+
+    struct EXT2Inode *target_inode = get_inode(target_inode_num);
+    if (!target_inode) {
+        return 1; 
+    }
+
+    if (request.is_directory) {
+        if (!(target_inode->i_mode & EXT2_S_IFDIR)) {
+            return -1; 
+        }
+        if (!is_directory_empty(target_inode_num)) {
+            return 2; 
+        }
+    } else { 
+        if (!(target_inode->i_mode & EXT2_S_IFREG)) {
+             return -1; 
+        }
+    }
+    
+    read_fs_block(entry_block_lba, dir_block_buffer);
+    struct EXT2DirectoryEntry *entry_to_delete = get_directory_entry(dir_block_buffer, entry_offset_in_block);
+    
+    struct EXT2DirectoryEntry *actual_prev_entry = NULL;
+    if (entry_offset_in_block > 0) {
+        uint32_t scan_offset = 0;
+        while(scan_offset < entry_offset_in_block) {
+            struct EXT2DirectoryEntry *current_scan_entry = get_directory_entry(dir_block_buffer, scan_offset);
+            if (current_scan_entry->rec_len == 0 || scan_offset + current_scan_entry->rec_len > BLOCK_SIZE) break; 
+            if (scan_offset + current_scan_entry->rec_len == entry_offset_in_block) {
+                actual_prev_entry = current_scan_entry;
+                break;
+            }
+            scan_offset += current_scan_entry->rec_len;
+        }
+    }
+
+
+    if (actual_prev_entry != NULL && actual_prev_entry->inode != 0) { 
+        actual_prev_entry->rec_len += entry_to_delete->rec_len;
+        memset(entry_to_delete, 0, get_entry_record_len(entry_to_delete->name_len) < entry_to_delete->rec_len ? get_entry_record_len(entry_to_delete->name_len) : entry_to_delete->rec_len);
+
+    } else { 
+         entry_to_delete->inode = 0; 
+    }
+    write_fs_block(entry_block_lba, dir_block_buffer);
+
+    deallocate_node(target_inode_num); 
+
+    write_superblock_to_disk(); 
+    write_bgdt_to_disk();       
+
+    return 0; 
+}
+
+
+
 // Helper function to get inode by name (simplified for testing)
 struct EXT2Inode* get_inode_by_name_from_parent(uint32_t parent_inode_num, const char* name, uint8_t name_len) {
     struct EXT2Inode* parent_inode = get_inode(parent_inode_num);
