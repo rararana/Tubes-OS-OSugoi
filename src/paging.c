@@ -3,6 +3,7 @@
 #include <stddef.h>
 #include "header/memory/paging.h"
 
+// ini page table buat kernel
 __attribute__((aligned(0x1000))) struct PageDirectory _paging_kernel_page_directory = {
     .table = {
         [0] = {
@@ -50,8 +51,8 @@ void flush_single_tlb(void *virtual_addr) {
 /* --- Memory Management --- */
 // TODO: Implement
 bool paging_allocate_check(uint32_t amount) {
-    // TODO: Check whether requested amount is available
-    if (amount > page_manager_state.free_page_frame_count) {
+    uint32_t frames_needed = (amount + PAGE_FRAME_SIZE - 1) / PAGE_FRAME_SIZE;
+    if (frames_needed > page_manager_state.free_page_frame_count) {
         return false;
     }
     return true;
@@ -69,6 +70,7 @@ bool paging_allocate_user_page_frame(struct PageDirectory *page_dir, void *virtu
      *     > user bit       true
      *     > pagesize 4 mb  true
      */ 
+
     // Pastikan masih ada frame kosong
     if (!paging_allocate_check(PAGE_FRAME_SIZE)) {
         return false;
@@ -76,6 +78,7 @@ bool paging_allocate_user_page_frame(struct PageDirectory *page_dir, void *virtu
 
     // Cari frame pertama yang bebas (first-fit)
     for (uint32_t idx = 0; idx < PAGE_FRAME_MAX_COUNT; idx++) {
+
         if (!page_manager_state.page_frame_map[idx]) {
             // Tandai alokasi
             page_manager_state.page_frame_map[idx] = true;
