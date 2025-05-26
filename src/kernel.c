@@ -272,7 +272,7 @@ void test_ext2_read_file(void) {
      framebuffer_write_string(TERMINAL_HEIGHT -2, 0, "test_ext2_read_file: Finished.", 0x0F, 0x00);
 }
 
-void test_ext2_delete(void) {
+void test_ext2_delete_file(void) {
     framebuffer_write_string(9, 0, "test_ext2_delete: Deleting 'testfile'...", 0x0F, 0x00);
     char msg_buffer[TERMINAL_WIDTH + 1];
 
@@ -298,6 +298,32 @@ void test_ext2_delete(void) {
     framebuffer_write_string(TERMINAL_HEIGHT -1, 0, "test_ext2_delete: Finished.", 0x0F, 0x00);
 }
 
+void test_ext2_delete_folder(void) {
+    framebuffer_write_string(9, 0, "test_ext2_delete: Deleting 'testfolder'...", 0x0F, 0x00);
+    char msg_buffer[TERMINAL_WIDTH + 1];
+
+    struct EXT2DriverRequest del_req;
+    char folder_to_delete[] = "testfolder";
+
+    del_req.name = folder_to_delete;
+    del_req.name_len = strlen(folder_to_delete);
+    del_req.parent_inode = EXT2_ROOT_INO;
+    del_req.buf = NULL; // Tidak digunakan untuk delete
+    del_req.buffer_size = 0; // Tidak digunakan untuk delete
+    del_req.is_directory = true; // Menghapus Folder
+
+    int8_t result = delete(del_req); // delete() menerima by value sesuai ext2.h
+
+    if (result == 0) {
+        sprintf(msg_buffer, "Folder '%s' deleted successfully from root.", folder_to_delete);
+        framebuffer_write_string(10, 0, msg_buffer, 0x0A, 0x00);
+    } else {
+        sprintf(msg_buffer, "Failed to delete '%s'. Error: %d", folder_to_delete, result);
+        framebuffer_write_string(10, 0, msg_buffer, 0xCF, 0x00);
+    }
+    framebuffer_write_string(TERMINAL_HEIGHT -1, 0, "test_ext2_delete: Finished.", 0x0F, 0x00);
+}
+
 
 void kernel_setup(void) {
     load_gdt(&_gdt_gdtr);
@@ -312,12 +338,13 @@ void kernel_setup(void) {
     initialize_filesystem_ext2();
     framebuffer_write_string(8, 0, "Filesystem initialized.", 0x0F, 0x00);
 
-    test_ext2_write();
-    test_ext2_write1();
-    test_ext2_read_directory(); 
+    // test_ext2_write();
+    // test_ext2_write1();
+    // test_ext2_read_directory(); 
     // test_ext2_read_file(); 
 
-    // test_ext2_delete();
+    // test_ext2_delete_file();
+    test_ext2_delete_folder();
     
     while (true);
 }
