@@ -14,6 +14,12 @@
 
 extern struct GDTR _gdt_gdtr;
 
+#define GDT_USER_CODE_SEGMENT_SELECTOR 0x18 
+#define GDT_USER_DATA_SEGMENT_SELECTOR 0x20 
+#define GDT_TSS_SELECTOR               0x28 
+// Set GDT_TSS_SELECTOR with proper TSS values, accessing _interrupt_tss_entry 
+void gdt_install_tss(void); 
+
 /**
  * Segment Descriptor storing system segment information.
  * Struct defined exactly as Intel Manual Segment Descriptor definition (Figure 3-8 Segment Descriptor).
@@ -29,23 +35,19 @@ struct SegmentDescriptor {
     // First 32-bit
     uint16_t segment_low;
     uint16_t base_low;
-    
-    // TODO : Continue SegmentDescriptor definition
+
     // Next 16-bit (Bit 32 to 47)
     uint8_t base_mid;
-    uint8_t type_bit   : 4;
-    uint8_t non_system : 1;
-    uint8_t dpl        : 2;      // Descriptor Privilege Level (0-3)
-    uint8_t present    : 1;      // Present bit (1 = Valid)
-
-    // Next 16 bits (Bit 48 - 63)
-    uint8_t segment_limit_high : 4; // Segment limit (16-19)
-    uint8_t available          : 1; // Available for software use
-    uint8_t long_mode          : 1; // 1 = 64-bit, 0 = 32-bit
-    uint8_t db                 : 1; // 1 = 32-bit, 0 = 16-bit
-    uint8_t granularity        : 1; // 1 = 4KB, 0 = Byte-based
-    uint8_t base_high;              // Base address (24-31)
-    
+    uint8_t type_bit        : 4;
+    uint8_t non_system      : 1;
+    uint8_t dpl_bit         : 2;
+    uint8_t present         : 1;
+    uint8_t segment_high    : 4;
+    uint8_t available_bit   : 1;
+    uint8_t code_in_64      : 1;
+    uint8_t db_flag         : 1;
+    uint8_t granularity     : 1;
+    uint8_t base_high;
 
 } __attribute__((packed));
 
