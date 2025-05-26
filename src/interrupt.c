@@ -3,6 +3,7 @@
 #include "header/driver/keyboard.h"
 #include "header/driver/ext2.h"
 #include "header/cpu/gdt.h"
+#include "header/driver/syscall-command.h"
 
 void io_wait(void) {
     out(0x80, 0);
@@ -41,15 +42,15 @@ void pic_remap(void) {
 
 void main_interrupt_handler(struct InterruptFrame frame) {
     switch (frame.int_number) {
-        case PAGE_FAULT:
-            __asm__("hlt");
-            break;
-        case(PIC1+IRQ_KEYBOARD):
+        case (PIC1_OFFSET + IRQ_KEYBOARD):
             keyboard_isr();
-            pic_ack(IRQ_KEYBOARD);
+            break;
+        case (0x30): // System call interrupt
+            syscall(frame);
             break;
     }
 }
+
 
 // activating keyboard interruprt
 void activate_keyboard_interrupt(void) {
@@ -67,38 +68,3 @@ void set_tss_kernel_current_stack(void) {
     // Add 8 because 4 for ret address and other 4 is for stack_ptr variable 
     _interrupt_tss_entry.esp0 = stack_ptr + 8;  
 } 
-
-struct TSSEntry _interrupt_tss_entry = { 
-    .ss0  = GDT_KERNEL_DATA_SEGMENT_SELECTOR, 
-}; 
- 
-void set_tss_kernel_current_stack(void) { 
-    uint32_t stack_ptr; 
-    // Reading base stack frame instead esp 
-    __asm__ volatile ("mov %%ebp, %0": "=r"(stack_ptr) : /* <Empty> */); 
-    // Add 8 because 4 for ret address and other 4 is for stack_ptr variable 
-    _interrupt_tss_entry.esp0 = stack_ptr + 8;  
-} 
-
-void syscall(struct InterruptFrame frame) {
-    switch (frame.cpu.general.eax) {
-        case 0:
-            *((int8_t*) frame.cpu.general.ecx) = read(
-                *(struct EXT2DriverRequest*) frame.cpu.general.ebx
-            );
-            break;
-        case 4:
-            get_keyboard_buffer((char*) frame.cpu.general.ebx);
-            break;
-        case 6:
-            puts(
-                (char*) frame.cpu.general.ebx, 
-                frame.cpu.general.ecx, 
-                frame.cpu.general.edx
-            ); // Assuming puts() exist in kernel
-            break;
-        case 7: 
-            keyboard_state_activate();
-            break;
-    }
-}

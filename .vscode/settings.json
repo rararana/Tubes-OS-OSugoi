@@ -8,6 +8,7 @@
         "framebuffer.h": "c",
         "string.h": "c",
         "stdio.h": "c",
-        "libc-header-start.h": "c"
+        "libc-header-start.h": "c",
+        "syscall-command.h": "c"
     },
 }

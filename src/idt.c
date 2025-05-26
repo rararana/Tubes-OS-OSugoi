@@ -10,14 +10,18 @@ struct IDTR _idt_idtr = {
 
 extern void* isr_stub_table[];
 
-void initialize_idt(void){
+void initialize_idt(void) {
     for (uint8_t i = 0; i < ISR_STUB_TABLE_LIMIT; i++) {
-        set_interrupt_gate(i, isr_stub_table[i], GDT_KERNEL_CODE_SEGMENT_SELECTOR, 0);
+        uint8_t privilege = 0;
+        if (i == 0x30) {
+            privilege = 0x3; // User privilege
+        }
+        set_interrupt_gate(i, isr_stub_table[i], GDT_KERNEL_CODE_SEGMENT_SELECTOR, privilege);
     }
+    
     __asm__ volatile("lidt %0" : : "m"(_idt_idtr));
     __asm__ volatile("sti");
 }
-
 void set_interrupt_gate(
     uint8_t  int_vector, 
     void     *handler_address, 
