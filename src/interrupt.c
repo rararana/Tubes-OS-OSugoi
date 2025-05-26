@@ -40,6 +40,36 @@ void pic_remap(void) {
 
 }
 
+void syscall(struct InterruptFrame frame) {
+    switch (frame.cpu.general.eax) {
+        case 0:
+            *((int8_t*) frame.cpu.general.ecx) = read(
+                *(struct EXT2DriverRequest*) frame.cpu.general.ebx
+            );
+            break;
+        case 4:
+            get_keyboard_buffer((char*) frame.cpu.general.ebx);
+            break;
+        case 5:
+            syscall_putchar(
+                (char*) frame.cpu.general.ebx, 
+                frame.cpu.general.ecx, 
+                (CursorPosition*)frame.cpu.general.edx
+            ); // Assuming puts() exist in kernel
+            break;
+        case 6:
+            syscall_puts(
+                (char*) frame.cpu.general.ebx, 
+                (PutsAttribute*)frame.cpu.general.ecx, 
+                (CursorPosition*)frame.cpu.general.edx
+            ); // Assuming puts() exist in kernel
+            break;
+        case 7: 
+            keyboard_state_activate();
+            break;
+    }
+}
+
 void main_interrupt_handler(struct InterruptFrame frame) {
     switch (frame.int_number) {
         case (PIC1_OFFSET + IRQ_KEYBOARD):

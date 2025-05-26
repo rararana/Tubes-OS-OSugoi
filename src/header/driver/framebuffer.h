@@ -64,14 +64,4 @@ void framebuffer_set_cursor(uint8_t r, uint8_t c);
  */
 void framebuffer_clear(void);
 
-// void framebuffer_puts(const char* buffer, unsigned int count, uint8_t attribute_byte);
-
-static uint8_t _framebuffer_get_attribute_at(uint8_t r, uint8_t c);
-
-static void _scroll_terminal_up(struct CursorPosition* cp_ref);
-
-int8_t putchar(char char_to_print, uint8_t text_color_attribute, struct CursorPosition* cp);
-
-int8_t puts(const char* buffer, struct PutsAttribute* pa, struct CursorPosition* cp);
-
 #endif
