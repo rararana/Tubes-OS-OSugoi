@@ -34,15 +34,30 @@ void kernel_setup(void) {
     activate_keyboard_interrupt();
     framebuffer_clear();
     framebuffer_set_cursor(0, 0);
-    keyboard_state_activate();
-
+    // keyboard_state_activate();
     initialize_filesystem_ext2();
-    framebuffer_write_string(8, 0, "Filesystem initialized.", 0x0F, 0x00);
+    gdt_install_tss();
+    set_tss_register();
 
-    // Allocate first 4 MiB virtual memory
+    // Allocate first 4 MiB virtual memory 
     paging_allocate_user_page_frame(&_paging_kernel_page_directory, (uint8_t*) 0);
 
-    framebuffer_write_string(0, 10, "Cek poin", 0xF, 0);    
+    // framebuffer_write_string(10, 0, "Cek poin", 0xF, 0);
+
+    // Write shell into memory 
+    struct EXT2DriverRequest request = { 
+        .buf                   = (uint8_t*) 0, 
+        .name                  = "shell", 
+        .parent_inode          = 1, 
+        .buffer_size           = 0x100000, 
+        .name_len              = 5, 
+    }; 
+    read(request); 
+ 
+    // Set TSS $esp pointer and jump into shell  
+    set_tss_kernel_current_stack(); 
+    kernel_execute_user_program((uint8_t*) 0);
+        
        
     while (true);
 
@@ -58,7 +73,6 @@ void kernel_setup(void) {
 
     // TEST PAGING
     // test_paging();
- 
 }
 
 

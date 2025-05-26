@@ -1,60 +1,118 @@
 #include "header/cpu/gdt.h"
+#include "header/cpu/interrupt.h"
 
 /**
  * global_descriptor_table, predefined GDT.
  * Initial SegmentDescriptor already set properly according to Intel Manual & OSDev.
  * Table entry : [{Null Descriptor}, {Kernel Code}, {Kernel Data (variable, etc)}, ...].
  */
-struct GlobalDescriptorTable global_descriptor_table = {
+static struct GlobalDescriptorTable global_descriptor_table = {
     .table = {
-        // 1. Null Descriptor (Required)
         {
+            // NULL Descriptor
             .segment_low = 0,
+            .segment_high = 0,
+
             .base_low = 0,
             .base_mid = 0,
+            .base_high = 0,
+
             .type_bit = 0,
             .non_system = 0,
-            .dpl = 0,
+            .dpl_bit = 0,
             .present = 0,
-            .segment_limit_high = 0,
-            .available = 0,
-            .long_mode = 0,
-            .db = 0,
-            .granularity = 0,
-            .base_high = 0
+            .available_bit = 0,
+            .code_in_64 = 0,
+            .db_flag = 0,
+            .granularity = 0
         },
-        // 2. Kernel Code Segment Descriptor
         {
-            .segment_low = 0xFFFF,     // Limit (Low 16 bits)
-            .base_low = 0x0000,        // Base (Low 16 bits)
-            .base_mid = 0x00,          // Base (Mid 8 bits)
-            .type_bit = 0b1010,        // Execute/Read Code Segment
-            .non_system = 1,           // 1 = Code/Data Segment
-            .dpl = 0,                  // Kernel Privilege Level (Ring 0)
-            .present = 1,              // Segment is present
-            .segment_limit_high = 0xF, // Limit (High 4 bits)
-            .available = 0,            // Not used
-            .long_mode = 0,            // Not 64-bit mode (use IA-32)
-            .db = 1,                   // 1 = 32-bit protected mode
-            .granularity = 1,          // 1 = 4KB granularity
-            .base_high = 0x00          // Base (High 8 bits)
+            // Kernel Code Segment
+            .segment_low = 0xFFFF,
+            .segment_high = 0xF,
+
+            .base_low = 0,
+            .base_mid = 0,
+            .base_high = 0,
+            
+            .type_bit = 0xA,
+            .non_system = 1,
+            .dpl_bit = 0,
+            .present = 1,
+            .available_bit = 0,
+            .code_in_64 = 0,
+            .db_flag = 1,
+            .granularity = 1
         },
-        // 3. Kernel Data Segment Descriptor
         {
-            .segment_low = 0xFFFF,     // Limit (Low 16 bits)
-            .base_low = 0x0000,        // Base (Low 16 bits)
-            .base_mid = 0x00,          // Base (Mid 8 bits)
-            .type_bit = 0b0010,        // Read/Write Data Segment
-            .non_system = 1,           // 1 = Code/Data Segment
-            .dpl = 0,                  // Kernel Privilege Level (Ring 0)
-            .present = 1,              // Segment is present
-            .segment_limit_high = 0xF, // Limit (High 4 bits)
-            .available = 0,            // Not used
-            .long_mode = 0,            // Not 64-bit mode (use IA-32)
-            .db = 1,                   // 1 = 32-bit protected mode
-            .granularity = 1,          // 1 = 4KB granularity
-            .base_high = 0x00          // Base (High 8 bits)
-        }
+            // Kernel Data Segment
+            .segment_low = 0xFFFF,
+            .segment_high = 0xF,
+
+            .base_low = 0,
+            .base_mid = 0,
+            .base_high = 0,
+            
+            .type_bit = 0x2,
+            .non_system = 1,
+            .dpl_bit = 0,
+            .present = 1,
+            .available_bit = 0,
+            .code_in_64 = 0,
+            .db_flag = 1,
+            .granularity = 1
+        },
+        {/* TODO: User   Code Descriptor */
+            .segment_low = 0xFFFF,
+            .segment_high = 0xF,
+
+            .base_low = 0,
+            .base_mid = 0,
+            .base_high = 0,
+            
+            .type_bit = 0xA,
+            .non_system = 1,
+            .dpl_bit = 0x3,
+            .present = 1,
+            .available_bit = 0,
+            .code_in_64 = 0,
+            .db_flag = 1,
+            .granularity = 1
+        },
+        {/* TODO: User   Data Descriptor */
+            .segment_low = 0xFFFF,
+            .segment_high = 0xF,
+
+            .base_low = 0,
+            .base_mid = 0,
+            .base_high = 0,
+            
+            .type_bit = 0x2,
+            .non_system = 1,
+            .dpl_bit = 0x3,
+            .present = 1,
+            .available_bit = 0,
+            .code_in_64 = 0,
+            .db_flag = 1,
+            .granularity = 1
+        },
+        {
+            .segment_low       = sizeof(struct TSSEntry),
+            .segment_high      = (sizeof(struct TSSEntry) & (0xF << 16)) >> 16,
+            
+            .base_high         = 0,
+            .base_mid          = 0,
+            .base_low          = 0,
+
+            .non_system        = 0,    // S bit - non system
+            .type_bit          = 0x9,
+            .dpl_bit            = 0,    // DPL - priviledge
+            .present            = 1,    // P bit - valid bit
+            .db_flag            = 1,    // D/B bit - opr_32_bit
+            .code_in_64         = 0,    // L bit - long mode
+            .granularity        = 0,    // G bit
+        },
+        {0}
     }
 };
 
@@ -68,3 +126,10 @@ struct GDTR _gdt_gdtr = {
     .size = sizeof(global_descriptor_table) - 1,  // GDT size (bytes) - 1
     .address = &global_descriptor_table          // Address of the GDT
 };
+
+void gdt_install_tss(void) { 
+    uint32_t base = (uint32_t) &_interrupt_tss_entry; 
+    global_descriptor_table.table[5].base_high = (base & (0xFF << 24)) >> 24; 
+    global_descriptor_table.table[5].base_mid  = (base & (0xFF << 16)) >> 16; 
+    global_descriptor_table.table[5].base_low  = base & 0xFFFF; 
+} 

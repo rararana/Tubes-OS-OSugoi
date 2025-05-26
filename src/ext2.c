@@ -564,9 +564,9 @@ void allocate_node_blocks(void *ptr_data_to_write, struct EXT2Inode *node, uint3
 
 
 void create_ext2(void) {
-    framebuffer_write_string(0, 0, "create_ext2 (512B Blk): Start", 0x0F, 0x00);
+    // framebuffer_write_string(0, 0, "create_ext2 (512B Blk): Start", 0x0F, 0x00);
     write_blocks(boot_sector, BOOT_SECTOR, 1);
-    framebuffer_write_string(1, 0, "Signature written (LBA 0).", 0x0A, 0x00);
+    // framebuffer_write_string(1, 0, "Signature written (LBA 0).", 0x0A, 0x00);
 
     memset(&sb, 0, sizeof(struct EXT2Superblock));
     memset(&bgdt, 0, sizeof(struct EXT2BlockGroupDescriptorTable));
@@ -622,10 +622,10 @@ void create_ext2(void) {
     metadata_loaded = true; 
 
     write_superblock_to_disk(); 
-    framebuffer_write_string(2, 0, "Superblock written.", 0x0A, 0x00);
+    // framebuffer_write_string(2, 0, "Superblock written.", 0x0A, 0x00);
 
     write_bgdt_to_disk(); 
-    framebuffer_write_string(3, 0, "BGDT written.", 0x0A, 0x00);
+    // framebuffer_write_string(3, 0, "BGDT written.", 0x0A, 0x00);
 
     uint8_t local_bitmap_buffer[BLOCK_SIZE];
 
@@ -667,7 +667,7 @@ void create_ext2(void) {
         }
         write_blocks(local_bitmap_buffer, bgdt.table[i].bg_inode_bitmap, 1);
     }
-    framebuffer_write_string(4, 0, "Bitmaps written.", 0x0A, 0x00);
+    // framebuffer_write_string(4, 0, "Bitmaps written.", 0x0A, 0x00);
 
     struct EXT2Inode root_inode_obj;
     memset(&root_inode_obj, 0, sizeof(struct EXT2Inode));
@@ -681,9 +681,9 @@ void create_ext2(void) {
     init_directory_table(&root_inode_obj, EXT2_ROOT_INO, EXT2_ROOT_INO); 
     
     sync_node(&root_inode_obj, EXT2_ROOT_INO);
-    framebuffer_write_string(5, 0, "Root inode written.", 0x0A, 0x00);
+    // framebuffer_write_string(5, 0, "Root inode written.", 0x0A, 0x00);
     
-    framebuffer_write_string(6, 0, "create_ext2: Filesystem initialized.", 0x0F, 0x00);
+    // framebuffer_write_string(6, 0, "create_ext2: Filesystem initialized.", 0x0F, 0x00);
 }
 
 char* convert_block_to_static_string(const uint8_t *inp_str) {
@@ -747,7 +747,7 @@ void initialize_filesystem_ext2(void) {
 
 int8_t write(struct EXT2DriverRequest *request) {
     load_metadata();
-    framebuffer_write_string(10, 0, "write: Entered", 0x0F, 0);
+    // framebuffer_write_string(10, 0, "write: Entered", 0x0F, 0);
 
     if (!request || !request->name || request->name_len == 0) {
         return -1; 
@@ -991,7 +991,7 @@ int8_t read_directory(struct EXT2DriverRequest *request){
 
 int8_t read(struct EXT2DriverRequest request){
     load_metadata();
-    framebuffer_write_string(25, 0, "read: Entered", 0x0F, 0);
+    // framebuffer_write_string(25, 0, "read: Entered", 0x0F, 0);
 
     if (!request.name || request.name_len == 0 || !request.buf) {
         return -1; 
@@ -1128,7 +1128,7 @@ found_entry_for_read:
 
 int8_t delete(struct EXT2DriverRequest request) { 
     load_metadata();
-    framebuffer_write_string(26, 0, "delete: Entered", 0x0F, 0x00);
+    // framebuffer_write_string(26, 0, "delete: Entered", 0x0F, 0x00);
 
     if (!request.name || request.name_len == 0) {
         return -1; 
