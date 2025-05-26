@@ -1,4 +1,5 @@
 #include "header/cpu/gdt.h"
+#include "header/cpu/interrupt.h"
 
 /**
  * global_descriptor_table, predefined GDT.
@@ -54,7 +55,57 @@ struct GlobalDescriptorTable global_descriptor_table = {
             .db = 1,                   // 1 = 32-bit protected mode
             .granularity = 1,          // 1 = 4KB granularity
             .base_high = 0x00          // Base (High 8 bits)
-        }
+        },
+        // 4. User Code Segment Descriptor (Ring 3)
+        {
+            .segment_low = 0xFFFF,
+            .base_low = 0x0000,
+            .base_mid = 0x00,
+            .type_bit = 0b1010, // Execute/Read Code Segment
+            .non_system = 1,
+            .dpl = 3,           // Ring 3 privilege
+            .present = 1,
+            .segment_limit_high = 0xF,
+            .available = 0,
+            .long_mode = 0,
+            .db = 1,
+            .granularity = 1,
+            .base_high = 0x00
+        },
+        // 5. User Data Segment Descriptor (Ring 3)
+        {
+            .segment_low = 0xFFFF,
+            .base_low = 0x0000,
+            .base_mid = 0x00,
+            .type_bit = 0b0010, // Read/Write Data Segment
+            .non_system = 1,
+            .dpl = 3,
+            .present = 1,
+            .segment_limit_high = 0xF,
+            .available = 0,
+            .long_mode = 0,
+            .db = 1,
+            .granularity = 1,
+            .base_high = 0x00
+        },
+        // 6. TSS Descriptor (system segment)
+        {
+            .segment_low = sizeof(struct TSSEntry) & 0xFFFF,
+            .base_low = 0,        // akan di-set nanti di gdt_install_tss()
+            .base_mid = 0,
+            .type_bit = 0x9,      // 32-bit TSS (available)
+            .non_system = 0,      // system segment
+            .dpl = 0,
+            .present = 1,
+            .segment_limit_high = (sizeof(struct TSSEntry) >> 16) & 0xF,
+            .available = 0,
+            .long_mode = 0,
+            .db = 0,
+            .granularity = 0,
+            .base_high = 0
+        },
+        // Remaining entries zeroed
+        {0}
     }
 };
 
@@ -68,3 +119,10 @@ struct GDTR _gdt_gdtr = {
     .size = sizeof(global_descriptor_table) - 1,  // GDT size (bytes) - 1
     .address = &global_descriptor_table          // Address of the GDT
 };
+
+void gdt_install_tss(void) {
+    uint32_t base = (uint32_t) &_interrupt_tss_entry;
+    global_descriptor_table.table[5].base_high = (base >> 24) & 0xFF;
+    global_descriptor_table.table[5].base_mid  = (base >> 16) & 0xFF;
+    global_descriptor_table.table[5].base_low  = base & 0xFFFF;
+}
