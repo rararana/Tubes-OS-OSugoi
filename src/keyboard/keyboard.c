@@ -1,6 +1,6 @@
-#include "header/driver/keyboard.h"
-#include "header/driver/framebuffer.h"
-#include "header/cpu/portio.h"
+#include "keyboard.h"
+#include "../framebuffer/framebuffer.h"
+#include "../framebuffer/portio.h"
 
 // Add an array to track the last character position in each row
 uint8_t last_char_position[TERMINAL_HEIGHT]; // Stores the last character position for each row

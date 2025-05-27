@@ -2,9 +2,9 @@
 #include <stdlib.h>
 #include <stdint.h>
 
-#include "header/driver/ext2.h"
-#include "header/driver/disk.h"
-#include "header/stdlib/string.h"
+#include "filesystem/ext2.h"
+#include "filesystem/disk.h"
+#include "stdlib/string.h"
 
 // Constants
 #define IMAGE_SIZE (4*1024*1024)  // 4 MB

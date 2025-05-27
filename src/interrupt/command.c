@@ -1,7 +1,6 @@
-#include "header/interrupt/syscall_command.h"
-#include "header/driver/framebuffer.h"
-#include "header/driver/keyboard.h"
-// #include "process/process.h"
+#include "command.h"
+#include "../framebuffer/framebuffer.h"
+#include "../keyboard/keyboard.h"
 
 int8_t putchar(char* buffer, uint32_t text_color, CP* cursor_position){
     framebuffer_write((*cursor_position).row, (*cursor_position).col, *buffer, text_color, 0x0);

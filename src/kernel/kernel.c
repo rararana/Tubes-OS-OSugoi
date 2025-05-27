@@ -1,15 +1,15 @@
 #include <stdint.h>
 #include <stdbool.h>
-#include "header/cpu/gdt.h"
-#include "header/driver/framebuffer.h"
-#include "header/kernel-entrypoint.h"
-#include "header/cpu/interrupt.h"
-#include "header/cpu/idt.h"
-#include "header/driver/keyboard.h"
-#include "header/driver/disk.h"
-#include "header/driver/ext2.h" 
-#include "header/stdlib/string.h" 
-#include "header/memory/paging.h"
+#include "../gdt/gdt.h"
+#include "../framebuffer/framebuffer.h"
+#include "../kernel/kernel-entrypoint.h"
+#include "../interrupt/interrupt.h"
+#include "../interrupt/idt.h"
+#include "../keyboard/keyboard.h"
+#include "../filesystem/disk.h"
+#include "../filesystem/ext2.h"
+#include "../stdlib/string.h"
+#include "../paging/paging.h"
 
 
 extern struct PageDirectory _paging_kernel_page_directory;
@@ -18,9 +18,6 @@ int i = 1;
 
 // Helper to print status — if you have some sort of debug logging, replace this
 void log(const char* msg) {
-    // Implement your logger or output here
-    // Example for a kernel: write to serial, screen, etc.
-    // For now, this is just a stub
     sprintf(msg_buffer, msg);
     framebuffer_write_string(i, 0, msg_buffer, 0x0F, 0x00);
     i++;
@@ -28,7 +25,6 @@ void log(const char* msg) {
 
 
 void kernel_setup(void) {
-    // kernel_setup_debug();
     // Initialize system components
     load_gdt(&_gdt_gdtr);
     pic_remap();
@@ -37,7 +33,6 @@ void kernel_setup(void) {
     activate_keyboard_interrupt();
     framebuffer_clear();
     framebuffer_set_cursor(0, 0);
-    // keyboard_state_activate();
     initialize_filesystem_ext2();
     gdt_install_tss();
     set_tss_register();
@@ -46,7 +41,6 @@ void kernel_setup(void) {
 
     // Allocate first 4 MiB virtual memory 
     paging_allocate_user_page_frame(&_paging_kernel_page_directory, (uint8_t*) 0);
-    // framebuffer_write_string(10, 0, "Cek poin", 0xF, 0);
 
     // Write shell into memory 
     struct EXT2DriverRequest request = { 
@@ -57,25 +51,35 @@ void kernel_setup(void) {
         .name_len              = 5, 
     }; 
     read(request);
+
     // Set TSS $esp pointer and jump into shell  
     set_tss_kernel_current_stack(); 
     kernel_execute_user_program((uint8_t*) 0);      
        
     while (true);
-
-    // TEST READ WRITE 
-    // test_ext2_write();
-    // test_ext2_write1();
-    // test_ext2_read_directory(); 
-    // test_ext2_read_file();
-  
-    // TEST DELETE
-    //  test_ext2_delete_file();
-    //  test_ext2_delete_folder();
-
-    // TEST PAGING
-    // test_paging();
 }
+
+
+
+
+
+
+
+// TEST READ WRITE 
+// test_ext2_write();
+// test_ext2_write1();
+// test_ext2_read_directory(); 
+// test_ext2_read_file();
+
+// TEST DELETE
+//  test_ext2_delete_file();
+//  test_ext2_delete_folder();
+
+// TEST PAGING
+// test_paging();
+
+// TEST SYSCAL AND KONEKSI WITH KERNEL
+// kernel_setup_debug();
 
 
 

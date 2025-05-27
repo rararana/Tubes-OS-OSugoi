@@ -1,5 +1,5 @@
-#include "header/driver/disk.h"
-#include "header/cpu/portio.h"
+#include "disk.h"
+#include "../framebuffer/portio.h"
 
 // ATA Status Register bits
 #define ATA_STATUS_ERR  0x01  // Error occurred

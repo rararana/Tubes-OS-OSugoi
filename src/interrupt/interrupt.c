@@ -1,11 +1,11 @@
-#include "header/interrupt/syscall_command.h"
-#include "header/cpu/interrupt.h"
-#include "header/cpu/portio.h"
-#include "header/driver/keyboard.h"
-#include "header/cpu/gdt.h"
-#include "header/driver/ext2.h"
-#include "header/driver/framebuffer.h"
-#include "header/stdlib/string.h"
+#include "command.h"
+#include "interrupt.h"
+#include "../framebuffer/portio.h"
+#include "../keyboard/keyboard.h"
+#include "../gdt/gdt.h"
+#include "../filesystem/ext2.h"
+#include "../framebuffer/framebuffer.h"
+#include "../stdlib/string.h"
 
 void io_wait(void) {
     out(0x80, 0);

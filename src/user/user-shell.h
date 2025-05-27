@@ -1,8 +1,8 @@
 #ifndef _USER_SHELL
 #define _USER_SHELL
 
-#include "header/stdlib/string.h"
-#include "header/driver/ext2.h"
+#include "../stdlib/string.h"
+#include "../filesystem/ext2.h"
 
 #define DEFAULT_ARGS_COUNT 10
 

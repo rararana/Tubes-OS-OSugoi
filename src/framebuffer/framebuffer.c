@@ -1,9 +1,9 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <stddef.h>
-#include "header/driver/framebuffer.h"
-#include "header/stdlib/string.h"
-#include "header/cpu/portio.h"
+#include "../stdlib/string.h"
+#include "../framebuffer/framebuffer.h"
+#include "../framebuffer/portio.h"
 
 static int VGA_WIDTH = 80;
 

@@ -1,10 +1,10 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <stddef.h>
-#include "header/stdlib/string.h" 
-#include <string.h>               
-#include "header/driver/ext2.h"
-#include "header/driver/framebuffer.h"
+// #include <string.h> 
+#include "ext2.h"  
+#include "../stdlib/string.h"             
+#include "../framebuffer/framebuffer.h"
 
 static struct EXT2Superblock sb;
 struct EXT2BlockGroupDescriptorTable bgdt;

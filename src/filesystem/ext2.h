@@ -5,8 +5,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <stddef.h>
-//#include "../stdlib/stdtype.h"
-#include "framebuffer.h"
+#include "../framebuffer/framebuffer.h"
 #include "../stdlib/string.h"
 
 

@@ -1,5 +1,5 @@
-#include "header/cpu/gdt.h"
-#include "header/cpu/interrupt.h"
+#include "../gdt/gdt.h"
+#include "../interrupt/interrupt.h"
 
 /**
  * global_descriptor_table, predefined GDT.

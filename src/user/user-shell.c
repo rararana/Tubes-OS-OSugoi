@@ -1,8 +1,8 @@
 #include <stdint.h> 
 #include <stdbool.h>
-#include "header/driver/ext2.h" 
-#include "header/cpu/interrupt.h"
-#include "header/interrupt/user-shell.h"
+#include "../filesystem/ext2.h"
+#include "../interrupt/interrupt.h"
+#include "user-shell.h"
 
 #define BLOCK_COUNT 16 
 
