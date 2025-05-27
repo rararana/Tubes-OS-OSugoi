@@ -60,6 +60,7 @@
 #define IRQ_SECOND_ATA   15
 
 #define PAGE_FAULT       0xe
+#define SYSCALL          0x30
 
 
 /**

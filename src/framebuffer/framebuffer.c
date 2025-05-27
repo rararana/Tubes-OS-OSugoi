@@ -69,3 +69,12 @@ void framebuffer_clear(void) {
 
     framebuffer_set_cursor(0, 0); // changed dulu gk ada
 }
+
+uint16_t framebuffer_get_cursor_position(void) {
+    uint16_t pos = 0;
+    out(CURSOR_PORT_CMD, 0x0F);
+    pos |= in(CURSOR_PORT_DATA);
+    out(CURSOR_PORT_CMD, 0x0E);
+    pos |= ((uint16_t)in(CURSOR_PORT_DATA)) << 8;
+    return pos;
+}
