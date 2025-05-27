@@ -1,6 +1,7 @@
 global _start 
 extern main 
+
 section .text 
-_start: 
+_start:
     call main 
     jmp  $

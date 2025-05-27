@@ -8,6 +8,12 @@
         "framebuffer.h": "c",
         "string.h": "c",
         "stdio.h": "c",
-        "libc-header-start.h": "c"
+        "libc-header-start.h": "c",
+        "limits": "c",
+        "ext2.h": "c",
+        "disk.h": "c",
+        "syscall_command.h": "c",
+        "interrupt.h": "c",
+        "user-shell.h": "c"
     },
 }

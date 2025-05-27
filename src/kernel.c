@@ -53,10 +53,13 @@ void kernel_setup(void) {
         .name_len              = 5, 
     }; 
     read(request); 
+    log(request.buf);
+    framebuffer_write_string(1,0, "osugoiii", 0xF, 0);
  
     // Set TSS $esp pointer and jump into shell  
     set_tss_kernel_current_stack(); 
     kernel_execute_user_program((uint8_t*) 0);
+    framebuffer_write_string(2,0, "osugoiii2", 0xF, 0);
         
        
     while (true);
