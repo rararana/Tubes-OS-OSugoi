@@ -993,7 +993,7 @@ int8_t read(struct EXT2DriverRequest request){
     load_metadata();
     // framebuffer_write_string(25, 0, "read: Entered", 0x0F, 0);
 
-    if (!request.name || request.name_len == 0 || !request.buf) {
+    if (!request.name || request.name_len == 0 ) { //REMOVE || !request.buf
         return -1; 
     }
     

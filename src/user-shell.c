@@ -22,22 +22,34 @@ void syscall(uint32_t eax, uint32_t ebx, uint32_t ecx, uint32_t edx) {
     __asm__ volatile("int $0x30"); 
 }
 
+void print_user() {
+    putsExtraAttribute p = {
+        .count = 17,
+        .text_color = 0xA
+    };
+    syscall(6, (uint32_t) "osugoii@OS-IF2230", (uint32_t) &p, (uint32_t) &cursor_position);
+    p.count = 1;
+    p.text_color = 0xF;
+    syscall(6, (uint32_t) ":", (uint32_t) &p, (uint32_t) &cursor_position);
+}
+
 int main(void) { 
-    struct BlockBuffer      bl[2] = {0}; // Fixed: Use BLOCK_COUNT, not hardcoded 2
-    struct EXT2DriverRequest request = { 
-        .buf                   = &bl,
-        .name                  = "shell", 
-        .parent_inode          = 1, 
-        .buffer_size           = BLOCK_SIZE * BLOCK_COUNT, 
-        .name_len              = 5, 
-    }; 
-    int32_t retcode; 
-    syscall(0, (uint32_t) &request, (uint32_t) &retcode, 0); 
-    if (retcode == 0) syscall(6, (uint32_t) "owo\n", 4, 0xF); 
- 
+    // GET ROOT
+    // struct BlockBuffer      bl[2] = {0};
+    // struct EXT2DriverRequest request = { 
+    //     .buf                   = &bl,
+    //     .name                  = "shell", 
+    //     .parent_inode          = 1, 
+    //     .buffer_size           = BLOCK_SIZE * BLOCK_COUNT, 
+    //     .name_len              = 5, 
+    // }; 
+    // int32_t retcode; 
+    // syscall(0, (uint32_t) &request, (uint32_t) &retcode, 0); 
+    // if (retcode == 0) syscall(6, (uint32_t) "owo\n", 4, 0xF); 
     char buf; 
     syscall(7, 0, 0, 0); 
     while (true) {
+        print_user();
         syscall(4, (uint32_t) &buf, 0, 0); 
         syscall(5, (uint32_t) &buf, 0xF, 0); 
     } 

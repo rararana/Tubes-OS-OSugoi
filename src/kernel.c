@@ -23,9 +23,12 @@ void log(const char* msg) {
     // For now, this is just a stub
     sprintf(msg_buffer, msg);
     framebuffer_write_string(i, 0, msg_buffer, 0x0F, 0x00);
+    i++;
 }
 
+
 void kernel_setup(void) {
+    // kernel_setup_debug();
     // Initialize system components
     load_gdt(&_gdt_gdtr);
     pic_remap();
@@ -39,9 +42,10 @@ void kernel_setup(void) {
     gdt_install_tss();
     set_tss_register();
 
+    log("System initialization complete");
+
     // Allocate first 4 MiB virtual memory 
     paging_allocate_user_page_frame(&_paging_kernel_page_directory, (uint8_t*) 0);
-
     // framebuffer_write_string(10, 0, "Cek poin", 0xF, 0);
 
     // Write shell into memory 
@@ -52,15 +56,10 @@ void kernel_setup(void) {
         .buffer_size           = 0x100000, 
         .name_len              = 5, 
     }; 
-    read(request); 
-    log(request.buf);
-    framebuffer_write_string(1,0, "osugoiii", 0xF, 0);
- 
+    read(request);
     // Set TSS $esp pointer and jump into shell  
     set_tss_kernel_current_stack(); 
-    kernel_execute_user_program((uint8_t*) 0);
-    framebuffer_write_string(2,0, "osugoiii2", 0xF, 0);
-        
+    kernel_execute_user_program((uint8_t*) 0);      
        
     while (true);
 
@@ -80,7 +79,70 @@ void kernel_setup(void) {
 
 
 
+// Alternative version with better error handling and debugging:
+// void kernel_setup_debug(void) {
+//     // Initialize system components
+//     load_gdt(&_gdt_gdtr);
+//     pic_remap();
+//     initialize_idt();
+//     activate_keyboard_interrupt();
+//     framebuffer_clear();
+//     framebuffer_set_cursor(0, 0);
+//     initialize_filesystem_ext2();
+//     gdt_install_tss();
+//     set_tss_register();
 
+//     log("System initialization complete");
+
+//     // Allocate user memory
+//     int alloc_result = paging_allocate_user_page_frame(&_paging_kernel_page_directory, (uint8_t*) 0);
+//     if (alloc_result == 0) {
+//         log("Failed to allocate user memory");
+//         while(true);
+//     }
+//     log("User memory allocated at address 0");
+
+//     // Verify memory is accessible by writing/reading a test value
+//     volatile uint32_t *test_ptr = (volatile uint32_t*)0;
+//     *test_ptr = 0xDEADBEEF;
+//     if (*test_ptr != 0xDEADBEEF) {
+//         log("Memory allocation verification failed");
+//         while(true);
+//     }
+//     log("Memory allocation verified");
+
+//     // Load shell program
+//     struct EXT2DriverRequest request = { 
+//         .buf                   = (uint8_t*) 0,
+//         .name                  = "shell", 
+//         .parent_inode          = 1, 
+//         .buffer_size           = 0x100000, 
+//         .name_len              = 5, 
+//     }; 
+    
+//     int8_t res = read(request);
+//     if (res == 0) {
+//         log("Shell program loaded successfully");
+        
+//         // Optional: Verify shell was loaded by checking first few bytes
+//         // uint32_t *shell_start = (uint32_t*)0;
+//         log("Shell first 4 bytes: %x");
+        
+//     } else {
+//         log("Shell loading failed with error code: %d");
+//         while(true);
+//     }
+
+//     // Set up TSS and switch to user mode
+//     set_tss_kernel_current_stack(); 
+//     log("Switching to user mode...");
+    
+//     kernel_execute_user_program((uint8_t*) 0);
+    
+//     // Should never reach here
+//     log("ERROR: Returned from user program");
+//     while (true);
+// }
 
 
 

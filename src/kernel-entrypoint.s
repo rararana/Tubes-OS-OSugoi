@@ -82,9 +82,10 @@ set_tss_register:
     mov ax, 0x28 | 0 ; GDT TSS Selector, ring 0
     ltr ax
     ret
+    
 global kernel_execute_user_program ; execute initial user program from kernel 
-kernel_execute_user_program: 
-    mov  eax, 0x20 | 0x3 
+kernel_execute_user_program:    
+    mov  eax, 0x20 | 0x3 ; 0x23 ADJUSTED
     mov  ds, ax 
     mov  es, ax 
     mov  fs, ax 
@@ -97,11 +98,11 @@ kernel_execute_user_program:
     push eax ; Stack segment selector (GDT_USER_DATA_SELECTOR), user privilege 
     mov  eax, ecx 
     add  eax, 0x400000 - 4 
+    ; mov eax, 0xBFFFFFFC ; TAMBAHAN
     push eax ; User space stack pointer (esp), move it into last 4 MiB 
     pushf    ; eflags register state, when jump inside user program 
-    mov  eax, 0x18 | 0x3 
+    mov  eax, 0x18 | 0x3 ; 0x1B ADJUSTED
     push eax ; Code segment selector (GDT_USER_CODE_SELECTOR), user privilege 
     mov  eax, ecx 
     push eax ; eip register to jump back 
- 
     iret

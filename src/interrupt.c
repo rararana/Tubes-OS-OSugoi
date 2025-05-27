@@ -110,6 +110,7 @@ void syscall(struct InterruptFrame frame) {
     } 
 } 
 
+
 void main_interrupt_handler(struct InterruptFrame frame) {
     switch (frame.int_number) {
         case PAGE_FAULT:
