@@ -8,6 +8,7 @@
 #include "../command/ls.h"
 #include "../command/rm.h"
 #include "../command/cat.h"
+#include "../command/mv.h"
 
 #define BLOCK_COUNT 16 
 
@@ -308,9 +309,18 @@ int main(void) {
         } else if(!memcmp(command.info, "cat", command.len_info)){
             cat(&args_list[0]);
             //cd_refresh();
+        } else if (!memcmp(command.info, "mv", command.len_info)) {
+            if (command.argument_neff < 2) {
+                char* msg = "mv: missing operand\n";
+                putsAttribute p = { strlen(msg), COLOR_LIGHT_RED };
+                syscall(6, (uint32_t)msg, (uint32_t)&p, (uint32_t)&cursor_position);
+            } else {
+                mv(&args_list[0], &args_list[1]);
+                ls_command(); // langsung tampilkan ls setelah mv untuk cek perubahan
+            }
+        } else {
+            print_unknown(command.info, command.len_info);
         }
-        // p.count = strlen(command.info);
-        // syscall(6, (uint32_t) command.info, (uint32_t) &p, (uint32_t) &cursor_position);
     } 
  
     return 0; 
