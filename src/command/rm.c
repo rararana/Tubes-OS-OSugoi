@@ -11,7 +11,7 @@ void rm(Arg* arg) {
     memcpy(filename, arg->info, len);
 
     struct EXT2DriverRequest req = {
-        .buf          = NULL,                    // delete, no payload
+        .buf          = NULL,                    
         .name         = filename,
         .name_len     = len,
         .parent_inode = current_working_directory.current_inode,
