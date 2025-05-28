@@ -37,8 +37,11 @@ void initialize_shell_cwd(void) {
 /* BUILT IN FUNCTIONS TO HELP */
 
 void handle_keyboard_input(char *buf){
+
+    uint32_t prompt_len = strlen("osugoii@OS-IF:") + strlen(current_working_directory.current_path_string) + strlen("$ ");
+
     if(*buf == '\b'){
-        if (cursor_position.col > 3){ // ADJUST
+        if ((unsigned int)cursor_position.col > prompt_len){ // ADJUST
             cursor_position.col--;
             syscall(5, (uint32_t) 0x0, COLOR_WHITE, (uint32_t) &cursor_position);
         }
