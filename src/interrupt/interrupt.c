@@ -82,7 +82,11 @@ void syscall(struct InterruptFrame frame) {
             );
             break;
         case 4: 
-            get_keyboard_buffer((char*) frame.cpu.general.ebx); 
+            // get_keyboard_buffer((char*) frame.cpu.general.ebx); 
+            char temp_buf = 0;
+            get_keyboard_buffer(&temp_buf);
+            // Store result in a register or return it somehow
+            *((char*) frame.cpu.general.ebx) = temp_buf;
             break; 
         case 5:
             putchar(
