@@ -119,6 +119,7 @@ void syscall(struct InterruptFrame frame) {
             *((uint16_t*) frame.cpu.general.ebx) = get_cursor_position();
             break;
         case 11:
+            // to get entry name
             void *user_entry_ptr = (void*)frame.cpu.general.ebx;
             char **user_result_name_ptr_location = (char**)frame.cpu.general.ecx;
             char *name_pointer_in_userspace = get_entry_name(user_entry_ptr);
