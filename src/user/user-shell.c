@@ -6,6 +6,7 @@
 #include "../stdlib/string.h"
 #include "../command/mkdir.h"
 #include "../command/ls.h"
+#include "../command/rm.h"
 
 #define BLOCK_COUNT 16 
 
@@ -228,6 +229,21 @@ int main(void) {
     //     .text_color = COLOR_WHITE
     // };
 
+    int8_t result;
+
+    struct EXT2DriverRequest file_request;
+    char file_name[] = "ranablekping";
+    char file_content[] = "lorem ipsum dolor sit";
+
+    file_request.buf = (void*)file_content;
+    file_request.name = file_name;
+    file_request.name_len = strlen(file_name);
+    file_request.parent_inode = EXT2_ROOT_INO; 
+    file_request.buffer_size = strlen(file_content);
+    file_request.is_directory = false;
+    syscall(2, (uint32_t)&file_request, (uint32_t)&result, 0);
+    
+
     while (true) {
         print_user();
 
@@ -240,6 +256,9 @@ int main(void) {
             //cd_refresh();
         } else if(!memcmp(command.info, "ls", command.len_info)){
             ls_command();
+            //cd_refresh();
+        } else if(!memcmp(command.info, "rm", command.len_info)){
+            rm(&args_list[0]);
             //cd_refresh();
         }
         // p.count = strlen(command.info);
