@@ -1260,3 +1260,246 @@ struct EXT2Inode* get_inode_by_name_from_parent(uint32_t parent_inode_num, const
     }
     return NULL;
 }
+
+static int8_t ext2_find_entry_details(struct EXT2Inode* parent_inode_obj, const char* entry_name, uint8_t entry_name_len, 
+                                      uint32_t* found_entry_inode_num, uint8_t* found_entry_file_type, 
+                                      uint32_t* block_lba_containing_entry, uint32_t* offset_in_block_of_entry,
+                                      uint16_t* entry_rec_len_val) {
+    load_metadata();
+    if (!parent_inode_obj || !(parent_inode_obj->i_mode & EXT2_S_IFDIR) || !entry_name || entry_name_len == 0) {
+        return -1;
+    }
+
+    uint8_t dir_block_buffer[BLOCK_SIZE];
+    for (int i = 0; i < 12 && parent_inode_obj->i_block[i] != 0; ++i) {
+        read_fs_block(parent_inode_obj->i_block[i], dir_block_buffer);
+        uint32_t current_offset = 0;
+        while (current_offset < BLOCK_SIZE) {
+            struct EXT2DirectoryEntry *entry = get_directory_entry(dir_block_buffer, current_offset);
+            if (entry->rec_len == 0) break;
+            if (entry->inode == 0 && entry->rec_len == 0 && current_offset == 0 && i > 0) break; 
+            if (entry->inode == 0 && entry->rec_len == 0 && current_offset > 0 ) break; 
+            if (entry->inode == 0 && entry->rec_len != 0) { /* Skip unused entry */ }
+            else if (entry->name_len == entry_name_len) {
+                if (memcmp(get_entry_name(entry), entry_name, entry_name_len) == 0) {
+                    if (found_entry_inode_num) *found_entry_inode_num = entry->inode;
+                    if (found_entry_file_type) *found_entry_file_type = entry->file_type;
+                    if (block_lba_containing_entry) *block_lba_containing_entry = parent_inode_obj->i_block[i];
+                    if (offset_in_block_of_entry) *offset_in_block_of_entry = current_offset;
+                    if (entry_rec_len_val) *entry_rec_len_val = entry->rec_len;
+                    return 0; 
+                }
+            }
+            if (current_offset + entry->rec_len > BLOCK_SIZE || entry->rec_len < get_entry_record_len(0)) break;
+            current_offset += entry->rec_len;
+        }
+    }
+    return 1; 
+}
+
+static int8_t ext2_unlink_directory_entry(uint32_t parent_inode_num_param, struct EXT2Inode* parent_inode_obj_param, 
+                                          const char* entry_name_param, uint8_t entry_name_len_param) {
+    load_metadata();
+    uint32_t target_entry_inode_num; 
+    uint8_t target_entry_file_type; 
+    uint32_t block_lba_val;
+    uint32_t offset_in_block_val;
+    uint16_t original_rec_len_val;
+
+    if (ext2_find_entry_details(parent_inode_obj_param, entry_name_param, entry_name_len_param, 
+                                &target_entry_inode_num, &target_entry_file_type, 
+                                &block_lba_val, &offset_in_block_val, &original_rec_len_val) != 0) {
+        return 1; 
+    }
+
+    if (block_lba_val == 0) return 1;
+
+    uint8_t dir_block_buffer[BLOCK_SIZE];
+    read_fs_block(block_lba_val, dir_block_buffer);
+
+    struct EXT2DirectoryEntry *entry_to_remove = get_directory_entry(dir_block_buffer, offset_in_block_val);
+    
+    struct EXT2DirectoryEntry *previous_entry = NULL;
+    if (offset_in_block_val > 0) {
+        uint32_t scan_offset = 0;
+        while(scan_offset < offset_in_block_val) {
+            struct EXT2DirectoryEntry *current_scan = get_directory_entry(dir_block_buffer, scan_offset);
+            if (current_scan->rec_len == 0 || scan_offset + current_scan->rec_len > BLOCK_SIZE) break; 
+            if (scan_offset + current_scan->rec_len == offset_in_block_val) {
+                previous_entry = current_scan;
+                break;
+            }
+            if (current_scan->rec_len < get_entry_record_len(0)) break;
+            scan_offset += current_scan->rec_len;
+        }
+    }
+
+    if (previous_entry != NULL && previous_entry->inode != 0) { 
+        previous_entry->rec_len += entry_to_remove->rec_len;
+        memset(entry_to_remove, 0, original_rec_len_val); 
+    } else {
+        entry_to_remove->inode = 0; 
+        
+    }
+    write_blocks(dir_block_buffer, block_lba_val, 1);
+    
+    struct EXT2Inode temp_target_inode_check;
+    struct EXT2Inode* target_inode_check_ptr = get_inode(target_entry_inode_num);
+    if(target_inode_check_ptr){
+        memcpy(&temp_target_inode_check, target_inode_check_ptr, sizeof(struct EXT2Inode));
+        if(temp_target_inode_check.i_mode & EXT2_S_IFDIR){
+             uint32_t group_idx = inode_to_bgd(parent_inode_num_param);
+             if(group_idx < GROUPS_COUNT && bgdt.table[group_idx].bg_used_dirs_count > 0){
+                 bgdt.table[group_idx].bg_used_dirs_count--;
+             }
+        }
+    }
+    
+    return 0; 
+}
+
+
+static int8_t ext2_modify_target_directory_dot_dot_entry(uint32_t target_dir_inode_num, uint32_t new_parent_dir_inode_num) {
+    load_metadata();
+    struct EXT2Inode target_dir_inode_obj_buffer;
+    struct EXT2Inode* target_dir_inode_obj = get_inode(target_dir_inode_num);
+
+    if (!target_dir_inode_obj || !(target_dir_inode_obj->i_mode & EXT2_S_IFDIR) || target_dir_inode_obj->i_block[0] == 0) {
+        return -1; 
+    }
+    memcpy(&target_dir_inode_obj_buffer, target_dir_inode_obj, sizeof(struct EXT2Inode));
+    target_dir_inode_obj = &target_dir_inode_obj_buffer;
+
+    uint8_t dir_data_block_buf[BLOCK_SIZE];
+    read_fs_block(target_dir_inode_obj->i_block[0], dir_data_block_buf);
+
+    uint32_t current_offset = 0;
+    bool dot_dot_was_updated = false;
+    while (current_offset < BLOCK_SIZE) {
+        struct EXT2DirectoryEntry *current_entry = get_directory_entry(dir_data_block_buf, current_offset);
+        if (current_entry->rec_len == 0) break;
+        if (current_entry->inode == 0 && current_entry->rec_len == 0 && current_offset == 0) break; 
+        if (current_entry->inode == 0 && current_entry->rec_len == 0 && current_offset > 0) break; 
+
+
+        if (current_entry->inode != 0 && current_entry->name_len == 2) {
+            char* entry_name_ptr = get_entry_name(current_entry);
+            if (entry_name_ptr[0] == '.' && entry_name_ptr[1] == '.') {
+                current_entry->inode = new_parent_dir_inode_num;
+                write_blocks(dir_data_block_buf, target_dir_inode_obj->i_block[0], 1);
+                dot_dot_was_updated = true;
+                break;
+            }
+        }
+        if (current_offset + current_entry->rec_len > BLOCK_SIZE || current_entry->rec_len < get_entry_record_len(0)) break;
+        current_offset += current_entry->rec_len;
+    }
+    return dot_dot_was_updated ? 0 : -1;
+}
+
+int8_t ext2_rename_or_move(uint32_t old_parent_inode_num, const char* old_name, uint8_t old_name_len, 
+                           uint32_t new_parent_inode_num, const char* new_name, uint8_t new_name_len) {
+    load_metadata();
+
+    if (!old_name || old_name_len == 0 || !new_name || new_name_len == 0 ||
+        old_parent_inode_num == 0 || new_parent_inode_num == 0) {
+        return -1; 
+    }
+    
+    if (old_parent_inode_num == new_parent_inode_num && old_name_len == new_name_len && memcmp(old_name, new_name, old_name_len) == 0) {
+        return 0; 
+    }
+
+    struct EXT2Inode old_parent_inode_obj_local, new_parent_inode_obj_local;
+    struct EXT2Inode *old_parent_inode_ptr = get_inode(old_parent_inode_num);
+    if (!old_parent_inode_ptr || !(old_parent_inode_ptr->i_mode & EXT2_S_IFDIR)) return 3;
+    memcpy(&old_parent_inode_obj_local, old_parent_inode_ptr, sizeof(struct EXT2Inode));
+
+    struct EXT2Inode *new_parent_inode_ptr;
+    if (old_parent_inode_num == new_parent_inode_num) {
+        new_parent_inode_ptr = &old_parent_inode_obj_local; 
+    } else {
+        new_parent_inode_ptr = get_inode(new_parent_inode_num);
+        if (!new_parent_inode_ptr || !(new_parent_inode_ptr->i_mode & EXT2_S_IFDIR)) return 3;
+        memcpy(&new_parent_inode_obj_local, new_parent_inode_ptr, sizeof(struct EXT2Inode));
+        new_parent_inode_ptr = &new_parent_inode_obj_local;
+    }
+
+    uint32_t source_entry_inode_num = 0;
+    uint8_t source_entry_file_type = EXT2_FT_UNKNOWN;
+    if (ext2_find_entry_details(&old_parent_inode_obj_local, old_name, old_name_len, &source_entry_inode_num, &source_entry_file_type, NULL, NULL, NULL) != 0) {
+        return 1; 
+    }
+    if (source_entry_inode_num == 0) return 1;
+
+    if (source_entry_file_type == EXT2_FT_DIR) {
+        if (source_entry_inode_num == new_parent_inode_num) return 4; 
+        uint32_t temp_parent_check_inode = new_parent_inode_num;
+        while(temp_parent_check_inode != EXT2_ROOT_INO && temp_parent_check_inode != 0) {
+            if (temp_parent_check_inode == source_entry_inode_num) return 4; 
+            
+            struct EXT2Inode temp_inode_obj_for_dotdot;
+            struct EXT2Inode* temp_inode_for_dotdot_ptr = get_inode(temp_parent_check_inode);
+            if(!temp_inode_for_dotdot_ptr || !(temp_inode_for_dotdot_ptr->i_mode & EXT2_S_IFDIR) || temp_inode_for_dotdot_ptr->i_block[0] == 0) break;
+            memcpy(&temp_inode_obj_for_dotdot, temp_inode_for_dotdot_ptr, sizeof(struct EXT2Inode));
+
+            uint8_t temp_dir_block[BLOCK_SIZE];
+            read_fs_block(temp_inode_obj_for_dotdot.i_block[0], temp_dir_block);
+            uint32_t temp_offset = 0;
+            bool found_dot_dot_parent = false;
+            while(temp_offset < BLOCK_SIZE){
+                struct EXT2DirectoryEntry* e = get_directory_entry(temp_dir_block, temp_offset);
+                if(e->rec_len == 0) break;
+                if(e->inode != 0 && e->name_len == 2 && get_entry_name(e)[0] == '.' && get_entry_name(e)[1] == '.'){
+                    temp_parent_check_inode = e->inode;
+                    found_dot_dot_parent = true;
+                    break;
+                }
+                if (temp_offset + e->rec_len > BLOCK_SIZE || e->rec_len < get_entry_record_len(0)) break;
+                temp_offset += e->rec_len;
+            }
+            if(!found_dot_dot_parent) break; 
+        }
+    }
+     
+    uint32_t existing_target_check_inode_num = 0;
+    if (ext2_find_entry_details(new_parent_inode_ptr, new_name, new_name_len, &existing_target_check_inode_num, NULL, NULL, NULL, NULL) == 0) {
+        if (existing_target_check_inode_num != 0) {
+            return 2; 
+        }
+    }
+    
+    if (ext2_add_directory_entry(new_parent_inode_ptr, new_name, new_name_len, source_entry_inode_num, source_entry_file_type) != 0) {
+        return -1; 
+    }
+    sync_node(new_parent_inode_ptr, new_parent_inode_num);
+    if (source_entry_file_type == EXT2_FT_DIR && old_parent_inode_num != new_parent_inode_num) {
+        uint32_t new_parent_bgd_idx = inode_to_bgd(new_parent_inode_num);
+        if(new_parent_bgd_idx < GROUPS_COUNT) {
+            bgdt.table[new_parent_bgd_idx].bg_used_dirs_count++;
+        }
+    }
+
+
+    if (ext2_unlink_directory_entry(old_parent_inode_num, &old_parent_inode_obj_local, old_name, old_name_len) != 0) {
+        ext2_unlink_directory_entry(new_parent_inode_num, new_parent_inode_ptr, new_name, new_name_len); 
+        sync_node(new_parent_inode_ptr, new_parent_inode_num); 
+        if (source_entry_file_type == EXT2_FT_DIR && old_parent_inode_num != new_parent_inode_num) {
+             uint32_t new_parent_bgd_idx = inode_to_bgd(new_parent_inode_num);
+             if(new_parent_bgd_idx < GROUPS_COUNT && bgdt.table[new_parent_bgd_idx].bg_used_dirs_count > 0) {
+                 bgdt.table[new_parent_bgd_idx].bg_used_dirs_count--;
+             }
+        }
+        return -1; 
+    }
+    sync_node(&old_parent_inode_obj_local, old_parent_inode_num);
+    
+    if (source_entry_file_type == EXT2_FT_DIR && old_parent_inode_num != new_parent_inode_num) {
+        if (ext2_modify_target_directory_dot_dot_entry(source_entry_inode_num, new_parent_inode_num) != 0) {
+        }
+    }
+
+    write_superblock_to_disk();
+    write_bgdt_to_disk();
+    return 0;
+}

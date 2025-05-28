@@ -37,6 +37,8 @@
 #define ROOT_DIR_PERMISSIONS_OCTAL 0755
 #define DEFAULT_DIR_PERMISSIONS  ROOT_DIR_PERMISSIONS_OCTAL
 
+#define MAX_NAME_LEN 255 
+
 /**
  * inodes constant 
  * - reference: https://www.nongnu.org/ext2-doc/ext2.html#inode-table
@@ -232,6 +234,16 @@ struct EXT2DirectoryEntry
 
 }__attribute__((packed));
 
+struct EXT2RenameOrMoveRequest {
+    uint32_t old_parent_inode_num;
+    char old_name[MAX_NAME_LEN + 1]; // Buffer untuk nama lama
+    uint8_t old_name_len;
+
+    uint32_t new_parent_inode_num;
+    char new_name[MAX_NAME_LEN + 1]; // Buffer untuk nama baru
+    uint8_t new_name_len;
+};
+
 /**
  *  REGULAR function
  */
@@ -426,4 +438,7 @@ void write_superblock_to_disk(void);
 void write_bgdt_to_disk(void);
 
 struct EXT2Inode* get_inode_by_name_from_parent(uint32_t parent_inode_num, const char* name, uint8_t name_len);
+
+int8_t ext2_rename_or_move(uint32_t old_parent_inode_num, const char* old_name, uint8_t old_name_len, 
+                           uint32_t new_parent_inode_num, const char* new_name, uint8_t new_name_len);
 #endif
