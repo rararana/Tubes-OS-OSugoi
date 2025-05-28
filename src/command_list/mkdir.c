@@ -3,13 +3,6 @@
 #define EXT2_ROOT_INO 1      // Root inode in EXT2
 #define BLOCK_SIZE 512      // EXT2 block size
 
-extern CurrentWorkingDirectory cwd;
-CurrentWorkingDirectory cwd = {.neff = 0};
-extern int8_t read_directory(struct EXT2DriverRequest *request);
-extern struct EXT2DirectoryEntry *get_directory_entry(void *ptr, uint32_t offset);
-extern char *get_entry_name(void *entry);
-extern void framebuffer_write_string(uint8_t row, uint8_t col, const char* str, uint8_t fg, uint8_t bg);
-
 void mkdir(Arg* argument) {
     // Parse nama direktori dari argument
     char dirname[256] = {0};
@@ -33,80 +26,31 @@ void mkdir(Arg* argument) {
     // Call write syscall untuk membuat direktori
     uint8_t result;
     syscall(2, (uint32_t) &folder_request, (uint32_t) &result, 0);
-    
-    if (result == 0) {
-        framebuffer_write_string(9, 0, "Directory created successfully\n", 0xF, 0x0);
-
-    } else {
-        // Handle error codes
-        switch (result) {
-            case 1:
-                framebuffer_write_string(10, 0, "Error: Directory already exists\n", 0xF, 0x0);
-                //printf("Error: Directory already exists\n");
-                break;
-            case 2:
-                framebuffer_write_string(10, 0, "Error: Invalid directory name\n", 0xF, 0x0);
-                break;
-            case 3:
-                framebuffer_write_string(10, 0, "Error: No space left on device\n", 0xF, 0x0);
-                break;
-            case 4:
-                framebuffer_write_string(10, 0, "Error: Permission denied\n", 0xF, 0x0);
-                break;
-            default:
-                framebuffer_write_string(10, 0, "Failed to create directory\n", 0xF, 0x0);
-                break;
-        }
-    }
 }
 
-void mkdir_simple(char* dir_name) {
-    uint8_t name_len = strlen(dir_name);
+// uint32_t get_current_directory_inode() {
+//     if (cwd.neff == 0) {
+//         return EXT2_ROOT_INO;
+//     }
     
-    struct EXT2DriverRequest folder_request = {
-        .buf = NULL,
-        .name = dir_name,
-        .name_len = name_len,
-        .parent_inode = EXT2_ROOT_INO,
-        .buffer_size = 0,
-        .is_directory = true
-    };
+//     uint32_t current_inode = EXT2_ROOT_INO;
     
-    uint8_t result;
-    syscall(2, (uint32_t) &folder_request, (uint32_t) &result, 0);
-    
-    if (result == 0) {
-        framebuffer_write_string(10, 0, "Directory created in root.\n", 0xF, 0x0);
-        //printf("Directory '%s' created in root.\n", dir_name);
-    } else {
-        framebuffer_write_string(10, 0, "Failed to create directory\n", 0xF, 0x0);
-        //printf("Failed to create directory '%s'. Error: %d\n", dir_name, result);
-    }
-}
-
-uint32_t get_current_directory_inode() {
-    if (cwd.neff == 0) {
-        return EXT2_ROOT_INO;
-    }
-    
-    uint32_t current_inode = EXT2_ROOT_INO;
-    
-    for (uint32_t i = 0; i < cwd.neff; i++) {
-        char dirname[256] = {0};
-        memcpy(dirname, cwd.path[i].info, cwd.path[i].len_info);
-        dirname[cwd.path[i].len_info] = '\0';
+//     for (uint32_t i = 0; i < cwd.neff; i++) {
+//         char dirname[256] = {0};
+//         memcpy(dirname, cwd.path[i].info, cwd.path[i].len_info);
+//         dirname[cwd.path[i].len_info] = '\0';
         
-        uint32_t next_inode = get_directory_inode_number(current_inode, dirname, cwd.path[i].len_info);
-        if (next_inode == 0) {
-            //printf("Warning: Invalid path in CWD, resetting to root\n");
-            cwd.neff = 0;
-            return EXT2_ROOT_INO;
-        }
-        current_inode = next_inode;
-    }
+//         uint32_t next_inode = get_directory_inode_number(current_inode, dirname, cwd.path[i].len_info);
+//         if (next_inode == 0) {
+//             //printf("Warning: Invalid path in CWD, resetting to root\n");
+//             cwd.neff = 0;
+//             return EXT2_ROOT_INO;
+//         }
+//         current_inode = next_inode;
+//     }
     
-    return current_inode;
-}
+//     return current_inode;
+// }
 
 // void print_current_path() {
 //     if (cwd.neff == 0) {
