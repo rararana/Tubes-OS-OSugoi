@@ -37,7 +37,7 @@ void kernel_setup(void) {
     gdt_install_tss();
     set_tss_register();
 
-    log("System initialization complete");
+    // log("System initialization complete");
 
     // Allocate first 4 MiB virtual memory 
     paging_allocate_user_page_frame(&_paging_kernel_page_directory, (uint8_t*) 0);

@@ -1,12 +1,12 @@
 #include <stdint.h> 
 #include <stdbool.h>
+#include "user-shell.h"
 #include "../filesystem/ext2.h"
 #include "../interrupt/interrupt.h"
-#include "user-shell.h"
 
 #define BLOCK_COUNT 16 
 
-/* DEFINE STRUCT TO BE USED */
+/* STRUCT to be used*/
 CP cursor_position = {
     .row = 0,
     .col = 0
@@ -22,16 +22,158 @@ void syscall(uint32_t eax, uint32_t ebx, uint32_t ecx, uint32_t edx) {
     __asm__ volatile("int $0x30"); 
 }
 
-void print_user() {
-    putsExtraAttribute p = {
-        .count = 17,
-        .text_color = 0xA
-    };
-    syscall(6, (uint32_t) "osugoii@OS-IF2230", (uint32_t) &p, (uint32_t) &cursor_position);
-    p.count = 1;
-    p.text_color = 0xF;
-    syscall(6, (uint32_t) ":", (uint32_t) &p, (uint32_t) &cursor_position);
+
+/* BUILT IN FUNCTIONS TO HELP */
+
+void handle_keyboard_input(char *buf){
+    if(*buf == '\b'){
+        if (cursor_position.col > 3){
+            cursor_position.col--;
+            syscall(5, (uint32_t) 0x0, COLOR_WHITE, (uint32_t) &cursor_position);
+        }
+    } else {
+        syscall(5, (uint32_t) buf, COLOR_WHITE, (uint32_t) &cursor_position);
+        cursor_position.col++;
+    }
+    syscall(8, cursor_position.row, cursor_position.col, COLOR_WHITE);
 }
+
+void get_command(CommandStruct *command, Arg *args_list){
+    char buf;
+
+    while(buf != '\n'){
+        syscall(4, (uint32_t) &buf, 0, 0);
+
+        if(buf != 0x0 && buf != '\n'){
+            handle_keyboard_input(&buf);
+
+            if(buf == '\b'){
+                if(command->len_info > 0){
+                    command->info[command->len_info] = 0x0;
+                    command->len_info--;
+                }
+            }
+            else if(buf == ' '){
+                command->info[command->len_info] = ' ';
+                command->len_info++;
+            }
+            else {
+                command->info[command->len_info] = buf;
+                command->len_info++;
+            }
+        }
+    }
+
+    buf = 0x0;
+
+    // parsing
+    uint32_t first_space_location = -1;
+    bool isFirst = false;
+
+    uint32_t i = 0;
+    bool isArgs = false;
+    while(i < command->len_info){
+        isArgs = false;
+        // find first space
+        while(i < command->len_info){
+            buf = command->info[i];
+            if(buf == ' '){
+                if(!isFirst){
+                    first_space_location = i;
+                    isFirst = true;
+                }
+                break;
+            }
+            i++;
+        }
+
+        // find first letter of args
+        while(buf == ' ' && i < command->len_info){
+            isArgs = true;
+            buf = command->info[i];
+            if(buf != ' '){
+                // first_args = i;
+                break;
+            }
+            i++;
+        }
+
+        // parse args
+        while(buf != ' ' && buf != 0x0 && i < command->len_info){
+            uint32_t *idx = &args_list[command->argument_neff].len_info;
+            args_list[command->argument_neff].info[*idx] = buf;
+            (*idx)++;
+            i++;
+            buf = command->info[i];
+        }
+
+        if(isArgs){
+            command->argument_neff++;
+        }
+    }
+
+    // clean up
+    command->len_info = ((int) first_space_location != -1) ? first_space_location : i;
+    cursor_position.col = 0;
+    cursor_position.row++;
+}
+
+void print_user(){
+    putsAttribute p = {
+        .count = 13,
+        .text_color = COLOR_LIGHT_GREEN,
+    };
+    syscall(6, (uint32_t) "osugoii@OS-IF", (uint32_t) &p, (uint32_t) &cursor_position);
+
+    p.count = 1 ;
+    p.text_color = COLOR_WHITE ;
+    syscall(6, (uint32_t) ":", (uint32_t) &p, (uint32_t) &cursor_position);
+
+
+    char path[] = "test"; // EDIT TO CURRENT PATH
+    p.count = strlen(path);
+    p.text_color = COLOR_RED;
+
+    syscall(6, (uint32_t) path, (uint32_t) &p, (uint32_t) &cursor_position);
+
+    p.count = 2;
+    p.text_color = COLOR_BROWN;
+
+    syscall(6, (uint32_t) "$ ", (uint32_t) &p, (uint32_t) &cursor_position);
+
+    // call move text cursor
+    syscall(8, cursor_position.row, cursor_position.col, COLOR_WHITE);
+}
+
+void print_unknown(char* command, int size){
+    char message[2048];
+    int i=0;
+    for(i=0; i<size; i++){
+        message[i] = command[i];
+    }
+
+    putsAttribute p = {
+        .count = i,
+        .text_color = COLOR_WHITE
+    };
+
+    syscall(6, (uint32_t) &message, (uint32_t) &p, (uint32_t) &cursor_position);
+
+    char message2[] = " : command not found";
+    p.count = sizeof(message2) / sizeof(message2[0]);
+    p.text_color = COLOR_RED;
+
+    for(int j = 0; j < (int) p.count; j++){
+        message[i] = message2[j];
+        i++;
+    }
+
+    syscall(6, (uint32_t) &message2, (uint32_t) &p, (uint32_t) &cursor_position);
+
+    cursor_position.col = 0;
+    cursor_position.row++;
+}
+
 
 int main(void) { 
     // GET ROOT
@@ -43,15 +185,26 @@ int main(void) {
     //     .buffer_size           = BLOCK_SIZE * BLOCK_COUNT, 
     //     .name_len              = 5, 
     // }; 
+
     // int32_t retcode; 
     // syscall(0, (uint32_t) &request, (uint32_t) &retcode, 0); 
     // if (retcode == 0) syscall(6, (uint32_t) "owo\n", 4, 0xF); 
-    char buf; 
+
     syscall(7, 0, 0, 0); 
+    cursor_position.col = 0;
+    cursor_position.row = 0;
+
+    CommandStruct command;
+    Arg args_list[DEFAULT_ARGS_COUNT];
+
     while (true) {
         print_user();
-        syscall(4, (uint32_t) &buf, 0, 0); 
-        syscall(5, (uint32_t) &buf, 0xF, 0); 
+
+        memset(&command, 0x0, sizeof(CommandStruct));
+        memset(&args_list, 0x0, sizeof(args_list));
+
+        get_command(&command, args_list);
+        // syscall(6, *command.info, (uint32_t) &p, (uint32_t) &cursor_position);
     } 
  
     return 0; 
