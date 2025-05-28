@@ -9,6 +9,7 @@
 #include "../command/rm.h"
 #include "../command/cat.h"
 #include "../command/echo.h"
+#include "../command/cp.h"
 
 #define BLOCK_COUNT 16 
 
@@ -298,6 +299,11 @@ int main(void) {
                 echo(&eargs);
             else
                 print_unknown("echo", 4);
+        } else if(!memcmp(command.info, "cp", command.len_info)){
+            if (command.argument_neff >= 2)
+                cp(&args_list[0], &args_list[1]);
+            else
+                print_unknown("cp", 2);
         }
         // p.count = strlen(command.info);
         // syscall(6, (uint32_t) command.info, (uint32_t) &p, (uint32_t) &cursor_position);

@@ -76,6 +76,8 @@ void initialize_shell_cwd(void);
 
 void print_newline(void);
 
+void print_unknown(char* command, int size);
+
 // uint32_t get_cluster_number_self(struct EXT32DirectoryEntry *p);
 
 #endif
