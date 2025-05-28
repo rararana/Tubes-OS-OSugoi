@@ -33,7 +33,7 @@ void cd(Arg* argument) {
             return;
         }
         current_working_directory.neff--;
-        current_directory_inode = get_parent_cluster_number();  // fungsi ini harus bisa bekerja tanpa current_dir juga
+        current_directory_inode = get_parent_inode(current_directory_inode);  // fungsi ini harus bisa bekerja tanpa current_dir juga
         cd_refresh();
         return;
     }
@@ -55,6 +55,6 @@ void cd(Arg* argument) {
     current_working_directory.path[current_working_directory.neff].info[argument->len_info] = '\0';
     current_working_directory.path[current_working_directory.neff].len_info = argument->len_info;
     current_working_directory.neff++;
-    current_directory_inode = inode_to_local(get_entry_row(argument));
+    current_directory_inode = inode_target->i_block[0];;
     cd_refresh();
 }

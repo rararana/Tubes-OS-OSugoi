@@ -208,10 +208,10 @@ int main(void) {
     CommandStruct command;
     Arg args_list[DEFAULT_ARGS_COUNT];
 
-    putsAttribute p = {
-        .count = 0,
-        .text_color = COLOR_WHITE
-    };
+    // putsAttribute p = {
+    //     .count = 0,
+    //     .text_color = COLOR_WHITE
+    // };
 
     while (true) {
         print_user();
@@ -220,7 +220,7 @@ int main(void) {
         memset(&args_list, 0x0, sizeof(args_list));
 
         get_command(&command, args_list);
-        p.count = strlen(command.info);
+        // p.count = strlen(command.info);
         // syscall(6, (uint32_t) command.info, (uint32_t) &p, (uint32_t) &cursor_position);
     } 
  
