@@ -14,6 +14,7 @@
         "disk.h": "c",
         "syscall_command.h": "c",
         "interrupt.h": "c",
-        "user-shell.h": "c"
+        "user-shell.h": "c",
+        "stdbool.h": "c"
     },
 }

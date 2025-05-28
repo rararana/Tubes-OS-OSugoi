@@ -17,7 +17,7 @@ void cp(Arg* arg1, Arg* arg2){
     syscall(0, (uint32_t)&request, (uint32_t)&read_status, 0);
 
     struct EXT2DriverRequest probe_req = {
-        .parent_inode = get_inode_number_cwd(),
+        .parent_inode = current_working_directory.current_inode,
         .name_len = arg2->len_info,
         .buf = buffer,
         .buffer_size = sizeof(buffer),
@@ -35,7 +35,7 @@ void cp(Arg* arg1, Arg* arg2){
     };
 
     if (probe_result != 0) {
-        write_request.parent_inode = get_inode_number_cwd();
+        write_request.parent_inode = current_working_directory.current_inode;
         memcpy(write_request.name, arg2->info, arg2->len_info);
         write_request.name_len = arg2->len_info;
     } else {
