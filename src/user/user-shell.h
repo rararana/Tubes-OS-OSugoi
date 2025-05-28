@@ -5,6 +5,7 @@
 #include "../filesystem/ext2.h"
 
 #define DEFAULT_ARGS_COUNT 10
+#define MAX_PATH_LEN 256
 
 /**
  * Extra Attribute for PUTS
@@ -35,8 +36,8 @@ typedef struct {
 } CommandStruct;
 
 typedef struct {
-    Arg path[10];
-    uint32_t neff;
+    uint32_t current_inode;
+    char current_path_string[MAX_PATH_LEN];
 } CurrentWorkingDirectory;
 
 // 4-bit VGA text colors
@@ -70,6 +71,8 @@ uint32_t get_entry_row(Arg *argument);
 uint32_t get_cluster_number();
 
 uint32_t get_parent_cluster_number();
+
+void initialize_shell_cwd(void);
 
 // uint32_t get_cluster_number_self(struct EXT32DirectoryEntry *p);
 

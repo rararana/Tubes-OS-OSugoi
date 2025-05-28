@@ -3,6 +3,8 @@
 #define EXT2_ROOT_INO 1      // Root inode in EXT2
 #define BLOCK_SIZE 512      // EXT2 block size
 
+extern CurrentWorkingDirectory current_working_directory;
+
 void mkdir(Arg* argument) {
     // Parse nama direktori dari argument
     char dirname[256] = {0};
@@ -18,7 +20,7 @@ void mkdir(Arg* argument) {
         .buf = NULL,                              // NULL untuk mkdir
         .name = dirname,                          // Nama direktori
         .name_len = name_len,                     // Panjang nama
-        .parent_inode = get_current_directory_inode(), // Parent inode dari CWD
+        .parent_inode = current_working_directory.current_inode, // Parent inode dari CWD
         .buffer_size = 0,                         // 0 untuk mkdir
         .is_directory = true                      // Flag direktori
     };
@@ -27,30 +29,6 @@ void mkdir(Arg* argument) {
     uint8_t result;
     syscall(2, (uint32_t) &folder_request, (uint32_t) &result, 0);
 }
-
-// uint32_t get_current_directory_inode() {
-//     if (cwd.neff == 0) {
-//         return EXT2_ROOT_INO;
-//     }
-    
-//     uint32_t current_inode = EXT2_ROOT_INO;
-    
-//     for (uint32_t i = 0; i < cwd.neff; i++) {
-//         char dirname[256] = {0};
-//         memcpy(dirname, cwd.path[i].info, cwd.path[i].len_info);
-//         dirname[cwd.path[i].len_info] = '\0';
-        
-//         uint32_t next_inode = get_directory_inode_number(current_inode, dirname, cwd.path[i].len_info);
-//         if (next_inode == 0) {
-//             //printf("Warning: Invalid path in CWD, resetting to root\n");
-//             cwd.neff = 0;
-//             return EXT2_ROOT_INO;
-//         }
-//         current_inode = next_inode;
-//     }
-    
-//     return current_inode;
-// }
 
 // void print_current_path() {
 //     if (cwd.neff == 0) {
@@ -90,36 +68,36 @@ void mkdir(Arg* argument) {
 //     }
 // }
 
-uint32_t get_directory_inode_number(uint32_t parent_inode, char* dir_name, uint8_t name_len) {
-    uint8_t dir_buffer[BLOCK_SIZE];
-    uint32_t found_inode = 0;
+// uint32_t get_directory_inode_number(uint32_t parent_inode, char* dir_name, uint8_t name_len) {
+//     uint8_t dir_buffer[BLOCK_SIZE];
+//     uint32_t found_inode = 0;
     
-    struct EXT2DriverRequest read_req = {
-        .buf = dir_buffer,
-        .name = NULL,
-        .name_len = 0,
-        .parent_inode = parent_inode,
-        .buffer_size = BLOCK_SIZE,
-        .is_directory = true
-    };
+//     struct EXT2DriverRequest read_req = {
+//         .buf = dir_buffer,
+//         .name = NULL,
+//         .name_len = 0,
+//         .parent_inode = parent_inode,
+//         .buffer_size = BLOCK_SIZE,
+//         .is_directory = true
+//     };
     
-    if (read_directory(&read_req) == 0) {
-        uint32_t offset = 0;
+//     if (read_directory(&read_req) == 0) {
+//         uint32_t offset = 0;
 
-        while (offset < BLOCK_SIZE) {
-            struct EXT2DirectoryEntry* entry = get_directory_entry(dir_buffer, offset);
-            if (entry->inode == 0 && entry->rec_len == 0) break;
-            if (entry->rec_len == 0) break;
-            if (entry->inode != 0 && 
-                entry->name_len == name_len && 
-                memcmp(get_entry_name(entry), dir_name, name_len) == 0) {
-                found_inode = entry->inode;
-                break;
-            }
-            if (offset + entry->rec_len > BLOCK_SIZE) break;
-            offset += entry->rec_len;
-        }
-    }
+//         while (offset < BLOCK_SIZE) {
+//             struct EXT2DirectoryEntry* entry = get_directory_entry(dir_buffer, offset);
+//             if (entry->inode == 0 && entry->rec_len == 0) break;
+//             if (entry->rec_len == 0) break;
+//             if (entry->inode != 0 && 
+//                 entry->name_len == name_len && 
+//                 memcmp(get_entry_name(entry), dir_name, name_len) == 0) {
+//                 found_inode = entry->inode;
+//                 break;
+//             }
+//             if (offset + entry->rec_len > BLOCK_SIZE) break;
+//             offset += entry->rec_len;
+//         }
+//     }
     
-    return found_inode;
-}
+//     return found_inode;
+// }

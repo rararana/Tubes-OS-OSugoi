@@ -3,6 +3,8 @@
 #include "user-shell.h"
 #include "../filesystem/ext2.h"
 #include "../interrupt/interrupt.h"
+#include "../stdlib/string.h"
+#include "../command_list/mkdir.h"
 
 #define BLOCK_COUNT 16 
 
@@ -12,6 +14,8 @@ CP cursor_position = {
     .col = 0
 };
 
+CurrentWorkingDirectory current_working_directory;
+
 void syscall(uint32_t eax, uint32_t ebx, uint32_t ecx, uint32_t edx) { 
     __asm__ volatile("mov %0, %%ebx" : /* <Empty> */ : "r"(ebx)); 
     __asm__ volatile("mov %0, %%ecx" : /* <Empty> */ : "r"(ecx)); 
@@ -20,6 +24,12 @@ void syscall(uint32_t eax, uint32_t ebx, uint32_t ecx, uint32_t edx) {
     // Note : gcc usually use %eax as intermediate register, 
     //        so it need to be the last one to mov 
     __asm__ volatile("int $0x30"); 
+}
+
+void initialize_shell_cwd(void) {
+    current_working_directory.current_inode = EXT2_ROOT_INO; // EXT2_ROOT_INO dari ext2.h (nilainya 1)
+    strcpy(current_working_directory.current_path_string, "/");
+    // strcpy akan otomatis menambahkan null terminator.
 }
 
 
@@ -132,12 +142,10 @@ void print_user(){
     p.text_color = COLOR_WHITE ;
     syscall(6, (uint32_t) ":", (uint32_t) &p, (uint32_t) &cursor_position);
 
-
-    char path[] = "test"; // EDIT TO CURRENT PATH
-    p.count = strlen(path);
+    // Menggunakan current_working_directory.current_path_string untuk path
+    p.count = strlen(current_working_directory.current_path_string);
     p.text_color = COLOR_RED;
-
-    syscall(6, (uint32_t) path, (uint32_t) &p, (uint32_t) &cursor_position);
+    syscall(6, (uint32_t) current_working_directory.current_path_string, (uint32_t) &p, (uint32_t) &cursor_position);
 
     p.count = 2;
     p.text_color = COLOR_BROWN;
@@ -185,6 +193,9 @@ void print_newline() {
 }
 
 int main(void) { 
+
+    initialize_shell_cwd();
+
     // GET ROOT
     // struct BlockBuffer      bl[2] = {0};
     // struct EXT2DriverRequest request = { 
@@ -220,7 +231,11 @@ int main(void) {
         memset(&args_list, 0x0, sizeof(args_list));
 
         get_command(&command, args_list);
-        //p.count = strlen(command.info);
+        if(!memcmp(command.info, "mkdir", command.len_info)){
+            mkdir(&args_list[0]);
+            //cd_refresh();
+        }
+        // p.count = strlen(command.info);
         // syscall(6, (uint32_t) command.info, (uint32_t) &p, (uint32_t) &cursor_position);
     } 
  

@@ -183,3 +183,12 @@ int sprintf(char *str, const char *format, ...) {
 
     return (int)(str_ptr - str); // Mengembalikan jumlah karakter yang ditulis (tidak termasuk null)
 }
+
+char *strcpy(char *dest, const char *src) {
+    char *original_dest = dest;
+
+    while ((*dest++ = *src++) != '\0') {
+    }
+
+    return original_dest;
+}
