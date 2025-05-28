@@ -1,0 +1,103 @@
+#include "mkdir.h"
+
+#define EXT2_ROOT_INO 1      // Root inode in EXT2
+#define BLOCK_SIZE 512      // EXT2 block size
+
+extern CurrentWorkingDirectory current_working_directory;
+
+void mkdir(Arg* argument) {
+    // Parse nama direktori dari argument
+    char dirname[256] = {0};
+    
+    // Copy nama direktori
+    int name_len = (argument->len_info > 255) ? 255 : argument->len_info;
+    memcpy(dirname, argument->info, name_len);
+    dirname[name_len] = '\0';
+    
+    // Setup EXT2DriverRequest untuk mkdir (menggunakan write syscall seperti kernel)
+    // Untuk sementara selalu buat di root directory
+    struct EXT2DriverRequest folder_request = {
+        .buf = NULL,                              // NULL untuk mkdir
+        .name = dirname,                          // Nama direktori
+        .name_len = name_len,                     // Panjang nama
+        .parent_inode = current_working_directory.current_inode, // Parent inode dari CWD
+        .buffer_size = 0,                         // 0 untuk mkdir
+        .is_directory = true                      // Flag direktori
+    };
+    
+    // Call write syscall untuk membuat direktori
+    uint8_t result;
+    syscall(2, (uint32_t) &folder_request, (uint32_t) &result, 0);
+}
+
+// void print_current_path() {
+//     if (cwd.neff == 0) {
+//         printf("/");
+//         return;
+//     }
+    
+//     for (uint32_t i = 0; i < cwd.neff; i++) {
+//         printf("/");
+//         for (uint32_t j = 0; j < cwd.path[i].len_info; j++) {
+//             printf("%c", cwd.path[i].info[j]);
+//         }
+//     }
+// }
+
+// int add_to_cwd_path(char* dirname) {
+//     if (cwd.neff >= 10) {
+//         //printf("Error: Path too deep (max 10 directories)\n");
+//         return -1;
+//     }
+    
+//     uint8_t len = strlen(dirname);
+//     memcpy(cwd.path[cwd.neff].info, dirname, len);
+//     cwd.path[cwd.neff].len_info = len;
+//     cwd.path[cwd.neff].len_ext = 0;
+//     cwd.neff++;
+    
+//     return 0;
+// }
+
+// // Helper function untuk remove last directory dari CWD path
+// void remove_from_cwd_path() {
+//     if (cwd.neff > 0) {
+//         cwd.neff--;
+//         // Clear the removed entry
+//         memset(&cwd.path[cwd.neff], 0, sizeof(Arg));
+//     }
+// }
+
+// uint32_t get_directory_inode_number(uint32_t parent_inode, char* dir_name, uint8_t name_len) {
+//     uint8_t dir_buffer[BLOCK_SIZE];
+//     uint32_t found_inode = 0;
+    
+//     struct EXT2DriverRequest read_req = {
+//         .buf = dir_buffer,
+//         .name = NULL,
+//         .name_len = 0,
+//         .parent_inode = parent_inode,
+//         .buffer_size = BLOCK_SIZE,
+//         .is_directory = true
+//     };
+    
+//     if (read_directory(&read_req) == 0) {
+//         uint32_t offset = 0;
+
+//         while (offset < BLOCK_SIZE) {
+//             struct EXT2DirectoryEntry* entry = get_directory_entry(dir_buffer, offset);
+//             if (entry->inode == 0 && entry->rec_len == 0) break;
+//             if (entry->rec_len == 0) break;
+//             if (entry->inode != 0 && 
+//                 entry->name_len == name_len && 
+//                 memcmp(get_entry_name(entry), dir_name, name_len) == 0) {
+//                 found_inode = entry->inode;
+//                 break;
+//             }
+//             if (offset + entry->rec_len > BLOCK_SIZE) break;
+//             offset += entry->rec_len;
+//         }
+//     }
+    
+//     return found_inode;
+// }

@@ -4,6 +4,8 @@
 #include "../filesystem/ext2.h"
 #include "../interrupt/interrupt.h"
 #include "../stdlib/string.h"
+#include "../command_list/mkdir.h"
+#include "../stdlib/string.h"
 
 #define BLOCK_COUNT 16 
 
@@ -161,6 +163,7 @@ void get_command(CommandStruct *command, Arg *args_list){
     cursor_position.row++;
 }
 
+
 void print_user(){
     putsAttribute p = {
         .count = 13,
@@ -170,7 +173,60 @@ void print_user(){
 
     p.count = 1 ;
     p.text_color = COLOR_WHITE ;
+    syscall(6, (uint32_t) "osugoii@OS-IF", (uint32_t) &p, (uint32_t) &cursor_position);
+
+    p.count = 1 ;
+    p.text_color = COLOR_WHITE ;
     syscall(6, (uint32_t) ":", (uint32_t) &p, (uint32_t) &cursor_position);
+
+    // Menggunakan current_working_directory.current_path_string untuk path
+    p.count = strlen(current_working_directory.current_path_string);
+    p.text_color = COLOR_RED;
+    syscall(6, (uint32_t) current_working_directory.current_path_string, (uint32_t) &p, (uint32_t) &cursor_position);
+
+    p.count = 2;
+    p.text_color = COLOR_BROWN;
+
+    syscall(6, (uint32_t) "$ ", (uint32_t) &p, (uint32_t) &cursor_position);
+
+    // call move text cursor
+    syscall(8, cursor_position.row, cursor_position.col, COLOR_WHITE);
+}
+
+void print_unknown(char* command, int size){
+    char message[2048];
+    int i=0;
+    for(i=0; i<size; i++){
+        message[i] = command[i];
+    }
+
+    putsAttribute p = {
+        .count = i,
+        .text_color = COLOR_WHITE
+    };
+
+    syscall(6, (uint32_t) &message, (uint32_t) &p, (uint32_t) &cursor_position);
+
+    char message2[] = " : command not found";
+    p.count = sizeof(message2) / sizeof(message2[0]);
+    p.text_color = COLOR_RED;
+
+    for(int j = 0; j < (int) p.count; j++){
+        message[i] = message2[j];
+        i++;
+    }
+
+    syscall(6, (uint32_t) &message2, (uint32_t) &p, (uint32_t) &cursor_position);
+
+    cursor_position.col = 0;
+    cursor_position.row++;
+}
+
+
+void print_newline() {
+    cursor_position.col = 0;
+    cursor_position.row++;
+    syscall(8, cursor_position.row, cursor_position.col, COLOR_WHITE);
 
     // Menggunakan current_working_directory.current_path_string untuk path
     p.count = strlen(current_working_directory.current_path_string);
@@ -236,11 +292,26 @@ int main(void) {
     //     .name_len              = 5, 
     // }; 
 
+
     // int32_t retcode; 
     // syscall(0, (uint32_t) &request, (uint32_t) &retcode, 0); 
     // if (retcode == 0) syscall(6, (uint32_t) "owo\n", 4, 0xF); 
 
+
     syscall(7, 0, 0, 0); 
+    cursor_position.col = 0;
+    cursor_position.row = 0;
+
+    // test_keyboard_simple();
+
+    CommandStruct command;
+    Arg args_list[DEFAULT_ARGS_COUNT];
+
+    // putsAttribute p = {
+    //     .count = 0,
+    //     .text_color = COLOR_WHITE
+    // };
+
     cursor_position.col = 0;
     cursor_position.row = 0;
 
@@ -261,6 +332,17 @@ int main(void) {
         memset(&args_list, 0x0, sizeof(args_list));
 
         get_command(&command, args_list);
+        // p.count = strlen(command.info);
+        // syscall(6, (uint32_t) command.info, (uint32_t) &p, (uint32_t) &cursor_position);
+
+        memset(&command, 0x0, sizeof(CommandStruct));
+        memset(&args_list, 0x0, sizeof(args_list));
+
+        get_command(&command, args_list);
+        if(!memcmp(command.info, "mkdir", command.len_info)){
+            mkdir(&args_list[0]);
+            //cd_refresh();
+        }
         // p.count = strlen(command.info);
         // syscall(6, (uint32_t) command.info, (uint32_t) &p, (uint32_t) &cursor_position);
     } 

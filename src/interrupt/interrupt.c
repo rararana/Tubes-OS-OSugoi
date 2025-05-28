@@ -82,7 +82,11 @@ void syscall(struct InterruptFrame frame) {
             );
             break;
         case 4: 
-            get_keyboard_buffer((char*) frame.cpu.general.ebx); 
+            // get_keyboard_buffer((char*) frame.cpu.general.ebx); 
+            char temp_buf = 0;
+            get_keyboard_buffer(&temp_buf);
+            // Store result in a register or return it somehow
+            *((char*) frame.cpu.general.ebx) = temp_buf;
             break; 
         case 5:
             putchar(
@@ -94,7 +98,7 @@ void syscall(struct InterruptFrame frame) {
         case 6: 
             puts( 
                 (char*) frame.cpu.general.ebx, 
-                (putsExtraAttribute*) frame.cpu.general.ecx, 
+                (putsAttribute*) frame.cpu.general.ecx, 
                 (CP*) frame.cpu.general.edx
             );
             break; 
@@ -102,10 +106,27 @@ void syscall(struct InterruptFrame frame) {
             keyboard_state_activate(); 
             break; 
         case 8:
+            move_text_cursor(
+                frame.cpu.general.ebx,
+                frame.cpu.general.ecx,
+                frame.cpu.general.edx
+            );
             break;
         case 9:
+            clear_screen();
             break;
         case 10:
+            *((uint16_t*) frame.cpu.general.ebx) = get_cursor_position();
+            break;
+        case 11:
+            break;
+        case 12:
+            break;
+        case 13:
+            break;
+        case 14:
+            break;
+        case 15:
             break;
     } 
 } 
@@ -120,8 +141,11 @@ void main_interrupt_handler(struct InterruptFrame frame) {
             keyboard_isr();
             pic_ack(IRQ_KEYBOARD);
             break;
-        case (0x30): // System call interrupt
+        case(SYSCALL): // System call interrupt
             syscall(frame);
+            break;
+        default:
+            framebuffer_write(40, 0, frame.int_number, 0xF, 0);
             break;
     }
 }

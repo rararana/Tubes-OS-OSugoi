@@ -60,5 +60,7 @@ size_t strlen(const char *str);
 
 int sprintf(char *str, const char *format, ...);
 
+char *strcpy(char *dest, const char *src);
+
 
 #endif
