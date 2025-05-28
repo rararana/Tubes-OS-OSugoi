@@ -102,6 +102,8 @@ user-shell:
 	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/user/user-shell.c -o user-shell.o
 	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/stdlib/string.c -o string.o
 	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/command_list/mkdir.c -o mkdir.o
+	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/command_list/cp.c -o cp.o
+	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/command_list/rm.c -o rm.o
 	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/framebuffer/framebuffer.c -o framebuffer.o
 	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/framebuffer/portio.c -o portio.o
 	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/filesystem/ext2.c -o ext2.o
