@@ -27,7 +27,7 @@ void syscall(uint32_t eax, uint32_t ebx, uint32_t ecx, uint32_t edx) {
 
 void handle_keyboard_input(char *buf){
     if(*buf == '\b'){
-        if (cursor_position.col > 3){
+        if (cursor_position.col > 3){ // ADJUST
             cursor_position.col--;
             syscall(5, (uint32_t) 0x0, COLOR_WHITE, (uint32_t) &cursor_position);
         }
@@ -41,12 +41,15 @@ void handle_keyboard_input(char *buf){
 void get_command(CommandStruct *command, Arg *args_list){
     char buf;
 
-    while(buf != '\n'){
+    while(true){
         syscall(4, (uint32_t) &buf, 0, 0);
 
-        if(buf != 0x0 && buf != '\n'){
-            handle_keyboard_input(&buf);
+        if (buf == '\n' || buf == '\r' || buf == 0x1C) {
+            break;
+        }
 
+        if(buf != 0x0){
+            handle_keyboard_input(&buf);
             if(buf == '\b'){
                 if(command->len_info > 0){
                     command->info[command->len_info] = 0x0;
@@ -63,7 +66,7 @@ void get_command(CommandStruct *command, Arg *args_list){
             }
         }
     }
-
+    
     buf = 0x0;
 
     // parsing
@@ -175,6 +178,12 @@ void print_unknown(char* command, int size){
 }
 
 
+void print_newline() {
+    cursor_position.col = 0;
+    cursor_position.row++;
+    syscall(8, cursor_position.row, cursor_position.col, COLOR_WHITE);
+}
+
 int main(void) { 
     // GET ROOT
     // struct BlockBuffer      bl[2] = {0};
@@ -194,8 +203,15 @@ int main(void) {
     cursor_position.col = 0;
     cursor_position.row = 0;
 
+    // test_keyboard_simple();
+
     CommandStruct command;
     Arg args_list[DEFAULT_ARGS_COUNT];
+
+    putsAttribute p = {
+        .count = 0,
+        .text_color = COLOR_WHITE
+    };
 
     while (true) {
         print_user();
@@ -204,7 +220,8 @@ int main(void) {
         memset(&args_list, 0x0, sizeof(args_list));
 
         get_command(&command, args_list);
-        // syscall(6, *command.info, (uint32_t) &p, (uint32_t) &cursor_position);
+        p.count = strlen(command.info);
+        // syscall(6, (uint32_t) command.info, (uint32_t) &p, (uint32_t) &cursor_position);
     } 
  
     return 0; 
