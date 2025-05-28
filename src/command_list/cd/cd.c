@@ -1,12 +1,12 @@
 #include "cd.h"
 
-// Global cursor position dan atribut untuk puts
 extern CP cursor_position;
-extern struct FAT32DriverState current_dir;
+extern CurrentWorkingDirectory current_working_directory;
+uint32_t current_directory_inode = EXT2_ROOT_INO;
 
 void cd_root() {
     current_working_directory.neff = 0;
-    current_dir.current_directory_inode = EXT2_ROOT_INO;
+    current_directory_inode = EXT2_ROOT_INO;
     cd_refresh();
 }
 
@@ -27,46 +27,34 @@ void cd(Arg* argument) {
         puts("Path kosong.\n", NULL, &cursor_position);
         return;
     }
-
-    // Jika ".." maka naik ke parent
     if (argument->info[0] == '.' && argument->info[1] == '.' && argument->len_info == 2) {
         if (current_working_directory.neff == 0) {
             puts("Sudah di root.\n", NULL, &cursor_position);
             return;
         }
         current_working_directory.neff--;
-        current_dir.current_directory_inode = get_parent_cluster_number();
+        current_directory_inode = get_parent_cluster_number();  // fungsi ini harus bisa bekerja tanpa current_dir juga
         cd_refresh();
         return;
     }
-
-    // Cari inode berdasarkan nama dari inode saat ini
     struct EXT2Inode* inode_target = get_inode_by_name_from_parent(
-        current_dir.current_directory_inode,
+        current_directory_inode,
         argument->info,
         argument->len_info
     );
-
     if (inode_target == NULL) {
         puts("Direktori tidak ditemukan.\n", NULL, &cursor_position);
         return;
     }
-
-    // Cek apakah inode yang dituju adalah direktori
     if ((inode_target->i_mode & EXT2_S_IFDIR) == 0) {
         puts("Bukan direktori.\n", NULL, &cursor_position);
         return;
     }
-
-    // Update current working directory
-    // Pastikan null-terminate string agar aman
     strncpy(current_working_directory.path[current_working_directory.neff].info,
             argument->info, argument->len_info);
     current_working_directory.path[current_working_directory.neff].info[argument->len_info] = '\0';
     current_working_directory.path[current_working_directory.neff].len_info = argument->len_info;
     current_working_directory.neff++;
-
-    // Update current inode
-    current_dir.current_directory_inode = inode_to_local(get_entry_row(argument));
+    current_directory_inode = inode_to_local(get_entry_row(argument));
     cd_refresh();
 }
