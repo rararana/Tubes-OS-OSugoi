@@ -16,6 +16,7 @@
         "interrupt.h": "c",
         "user-shell.h": "c",
         "compare": "c",
-        "cstdint": "c"
+        "cstdint": "c",
+        "ls.h": "c"
     },
 }
