@@ -7,6 +7,7 @@
 #include "../command/mkdir.h"
 #include "../command/ls.h"
 #include "../command/rm.h"
+#include "../command/cat.h"
 
 #define BLOCK_COUNT 16 
 
@@ -221,6 +222,50 @@ int main(void) {
 
     // test_keyboard_simple();
 
+    // TESTING CAT
+    // Test file 1
+    // char* test_content1 = "Hello, World!\nThis is a test file for EXT2.\nLine 3 of the test file.\nEnd of file.\n";
+    // struct EXT2DriverRequest write_request1 = {
+    //     .buf = test_content1,
+    //     .name = "test.txt",
+    //     .name_len = 8,
+    //     .parent_inode = current_working_directory.current_inode,
+    //     .buffer_size = strlen(test_content1),
+    //     .is_directory = false
+    // };
+    
+    // uint8_t write_result1;
+    // syscall(2, (uint32_t) &write_request1, (uint32_t) &write_result1, 0);
+    
+    // // Test file 2
+    // char* test_content2 = "File kedua untuk testing.\nBaris kedua file kedua.\nSelesai.\n";
+    // struct EXT2DriverRequest write_request2 = {
+    //     .buf = test_content2,
+    //     .name = "file2.txt",
+    //     .name_len = 9,
+    //     .parent_inode = current_working_directory.current_inode,
+    //     .buffer_size = strlen(test_content2),
+    //     .is_directory = false
+    // };
+    
+    // uint8_t write_result2;
+    // syscall(2, (uint32_t) &write_request2, (uint32_t) &write_result2, 0);
+
+    // // Test file 3 - empty file
+    // char* test_content3 = "";
+    // struct EXT2DriverRequest write_request3 = {
+    //     .buf = test_content3,
+    //     .name = "empty.txt",
+    //     .name_len = 9,
+    //     .parent_inode = current_working_directory.current_inode,
+    //     .buffer_size = 0,
+    //     .is_directory = false
+    // };
+    
+    // uint8_t write_result3;
+    // syscall(2, (uint32_t) &write_request3, (uint32_t) &write_result3, 0);
+
+
     CommandStruct command;
     Arg args_list[DEFAULT_ARGS_COUNT];
 
@@ -259,6 +304,9 @@ int main(void) {
             //cd_refresh();
         } else if(!memcmp(command.info, "rm", command.len_info)){
             rm(&args_list[0]);
+            //cd_refresh();
+        } else if(!memcmp(command.info, "cat", command.len_info)){
+            cat(&args_list[0]);
             //cd_refresh();
         }
         // p.count = strlen(command.info);
