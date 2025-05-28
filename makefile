@@ -101,13 +101,11 @@ user-shell:
 	@$(ASM) $(AFLAGS) $(SOURCE_FOLDER)/user/crt0.s -o crt0.o 
 	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/user/user-shell.c -o user-shell.o 
 	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/stdlib/string.c -o string.o 
-	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/command_list/ls.c -o ls.o 
-	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/filesystem/ext2.c -o ext2.o 
-	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/filesystem/disk.c -o disk.o 
-	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/framebuffer/portio.c -o portio.o 
-	@$(LIN) -T $(SOURCE_FOLDER)/user/user-linker.ld -melf_i386 --oformat=binary crt0.o user-shell.o string.o ls.o ext2.o disk.o portio.o -o $(OUTPUT_FOLDER)/shell 
+	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/command/mkdir.c -o mkdir.o 
+	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/command/ls.c -o ls.o 
+	@$(LIN) -T $(SOURCE_FOLDER)/user/user-linker.ld -melf_i386 --oformat=binary crt0.o user-shell.o string.o mkdir.o ls.o -o $(OUTPUT_FOLDER)/shell 
 	@echo Linking object shell object files and generate flat binary... 
-	@$(LIN) -T $(SOURCE_FOLDER)/user/user-linker.ld -melf_i386 --oformat=elf32-i386 crt0.o user-shell.o string.o ls.o ext2.o disk.o portio.o -o $(OUTPUT_FOLDER)/shell_elf 
+	@$(LIN) -T $(SOURCE_FOLDER)/user/user-linker.ld -melf_i386 --oformat=elf32-i386 crt0.o user-shell.o string.o mkdir.o ls.o -o $(OUTPUT_FOLDER)/shell_elf 
 	@echo Linking object shell object files and generate ELF32 for debugging... 
 	@size --target=binary $(OUTPUT_FOLDER)/shell 
 	@rm -f *.o 
