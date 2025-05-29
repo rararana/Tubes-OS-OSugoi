@@ -126,4 +126,4 @@ insert-shell: inserter user-shell
 	@echo Inserting shell into root directory... 
 	cd $(OUTPUT_FOLDER); ./inserter shell 1 $(DISK_NAME).bin
 	cd $(OUTPUT_FOLDER); ./inserter osugoi 1 $(DISK_NAME).bin  
-	cd $(OUTPUT_FOLDER); ./inserter ranamusikalblackpinktour 1 $(DISK_NAME).bin  
+	cd $(OUTPUT_FOLDER); ./inserter readme 1 $(DISK_NAME).bin  

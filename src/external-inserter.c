@@ -17,6 +17,15 @@ uint8_t *image_storage;
 uint8_t *file_buffer;
 uint8_t *read_buffer;  // Added missing declaration
 
+char readme_content[512] = 
+    "osugoi team - if2130\n"
+    "13523007 - ranashahira reztaputri\n"
+    "13523016 - clarissa nethania tambunan\n"
+    "13523043 - najwa kahani fatima\n"
+    "13523050 - mayla yaffa ludmilla\n"
+    "13523058 - noumisyifa nabila nareswari\n";
+
+
 void read_blocks(void *ptr, uint32_t logical_block_address, uint8_t block_count) {
     if (ptr == NULL || image_storage == NULL) {
         fprintf(stderr, "Error: NULL pointer in read_blocks\n");
@@ -91,7 +100,7 @@ int main(int argc, char *argv[]) {
     
     if (fptr_target == NULL) {
         printf("Warning: Cannot open target file '%s', creating empty file\n", argv[1]);
-        filesize = 0;
+        filesize = BLOCK_SIZE;
     } else {
         // Get file size first
         fseek(fptr_target, 0, SEEK_END);
@@ -183,6 +192,10 @@ int main(int argc, char *argv[]) {
         printf("Content comparison: %s\n", same ? "identical" : "different");
     } else {
         printf("File does not exist or read failed (code: %d)\n", retcode);
+    }
+
+    if (!strcmp(filename, "readme")) {
+        request.buf = (void*) readme_content;
     }
 
     // Attempt write operation
