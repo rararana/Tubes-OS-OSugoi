@@ -62,4 +62,6 @@ struct CPURegister {
 #define PIC_ACK              0x20
 #define PIC_DISABLE_ALL_MASK 0xFF
 
+#define MAX_PATH_LEN 256
+
 #endif // ARCH_TYPES_H

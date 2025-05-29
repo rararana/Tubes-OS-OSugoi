@@ -13,6 +13,7 @@
 #include "../command/cd.h"
 #include "../command/mv.h"
 #include "../command/find.h"
+#include "../command/exec.h"
 
 #define BLOCK_COUNT 16 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))

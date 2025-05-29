@@ -420,3 +420,20 @@ char *strncat(char *dest, const char *src, size_t n) {
     
     return original_dest;
 }
+
+char *strchr(const char *s, int c) {
+    char char_to_find = (char)c;
+
+    while (*s != '\0') {
+        if (*s == char_to_find) {
+            return (char *)s;
+        }
+        s++;
+    }
+
+    if (char_to_find == '\0') {
+        return (char *)s; 
+    }
+
+    return NULL;
+}

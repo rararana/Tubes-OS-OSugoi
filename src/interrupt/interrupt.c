@@ -164,7 +164,56 @@ void syscall(struct InterruptFrame frame) {
                 scheduler_switch_to_next_process(); // Fungsi ini adalah noreturn
             }
             break;
-        case 14:
+        case 14: // Syscall untuk Execute Program
+            {
+                char* user_filename_ptr = (char*)frame.cpu.general.ebx;
+                int32_t* user_pid_result_ptr = (int32_t*)frame.cpu.general.ecx;
+                uint32_t parent_inode_from_user = frame.cpu.general.edx; // Inode CWD dari shell
+
+                char kernel_filename_buffer[PROCESS_NAME_LENGTH_MAX + 1];
+                int32_t creation_status = PROCESS_CREATE_FAIL_INVALID_ENTRYPOINT;
+
+                if (user_filename_ptr == NULL || user_pid_result_ptr == NULL || parent_inode_from_user == 0) {
+                    if (user_pid_result_ptr != NULL) *user_pid_result_ptr = PROCESS_CREATE_FAIL_INVALID_ENTRYPOINT;
+                    goto exec_end_case14_v2;
+                }
+
+                uint32_t name_len = 0;
+                for (name_len = 0; name_len < PROCESS_NAME_LENGTH_MAX; ++name_len) {
+                    // TODO: Implementasikan cara aman untuk membaca dari user_filename_ptr[name_len]
+                    kernel_filename_buffer[name_len] = user_filename_ptr[name_len]; 
+                    if (user_filename_ptr[name_len] == '\0') break;
+                    if (user_filename_ptr[name_len] == '/') { 
+                        *user_pid_result_ptr = PROCESS_CREATE_FAIL_INVALID_ENTRYPOINT;
+                        goto exec_end_case14_v2;
+                    }
+                }
+                kernel_filename_buffer[name_len] = '\0';
+
+                if (name_len == 0 || name_len >= PROCESS_NAME_LENGTH_MAX) {
+                     *user_pid_result_ptr = PROCESS_CREATE_FAIL_INVALID_ENTRYPOINT;
+                     goto exec_end_case14_v2;
+                }
+
+                struct EXT2DriverRequest exec_fs_request_internal;
+                memset(&exec_fs_request_internal, 0, sizeof(struct EXT2DriverRequest));
+                
+                exec_fs_request_internal.parent_inode = parent_inode_from_user; 
+                exec_fs_request_internal.name         = kernel_filename_buffer;
+                exec_fs_request_internal.name_len     = name_len; 
+                exec_fs_request_internal.buf          = (uint8_t*)0x0;        
+                exec_fs_request_internal.buffer_size  = 0x100000;   
+                exec_fs_request_internal.is_directory = false;
+
+                creation_status = process_create_user_process(exec_fs_request_internal);
+                
+                if (creation_status == PROCESS_CREATE_SUCCESS) {
+                    *user_pid_result_ptr = 0; // Sukses (idealnya PID, tapi 0 untuk sekarang)
+                } else {
+                    *user_pid_result_ptr = creation_status; 
+                }
+            }
+exec_end_case14_v2:
             break;
         case 15:
             break;
