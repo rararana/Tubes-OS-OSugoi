@@ -223,6 +223,16 @@ void show_cd_error(char *error_msg) {
     print_newline();
 }
 
+void reverse(char s[]) {
+    int i, j; char c; int len = strlen(s);
+    for (i = 0, j = len - 1; i < j; i++, j--) { c = s[i]; s[i] = s[j]; s[j] = c; }
+}
+void simple_itoa(uint32_t n, char s[]) {
+    uint32_t i = 0; if (n == 0) { s[i++] = '0'; s[i] = '\0'; return; }
+    while (n != 0) { s[i++] = (n % 10) + '0'; n = n / 10; }
+    s[i] = '\0'; reverse(s);
+}
+
 int main(void) { 
 
     initialize_shell_cwd();
@@ -299,7 +309,54 @@ int main(void) {
             cursor_position.row = 0;
             cursor_position.col = 0;
             syscall(8, cursor_position.row, cursor_position.col, COLOR_WHITE);
-        } else {
+        } else if (command.len_info == 2 && !memcmp(command.info, "ps", 2)) {
+            uint32_t process_count = 0;
+            // Panggil syscall 15 dengan sub-operasi 0xFFFFFFFF (atau angka khusus lain) di ebx untuk mendapatkan jumlah proses.
+            // Jumlah proses akan disimpan di alamat yang ditunjuk oleh ecx.
+            syscall(15, 0xFFFFFFFF, (uint32_t)&process_count, 0);
+
+            char header[] = "PID   NAME"; 
+            putsAttribute p_attr_header = { .count = strlen(header), .text_color = COLOR_WHITE };
+            syscall(6, (uint32_t)header, (uint32_t)&p_attr_header, (uint32_t)&cursor_position);
+            print_newline();
+            
+            for (uint32_t i = 0; i < process_count; i++) {
+                uint32_t pid_val;
+                char name_val_buffer[11]; 
+                memset(name_val_buffer, 0, 11);
+
+                // Panggil syscall 15 dengan sub-operasi mendapatkan info proses berdasarkan indeks.
+                // ebx = indeks proses (i)
+                // ecx = pointer ke variabel untuk menyimpan PID (pid_val)
+                // edx = pointer ke buffer untuk menyimpan nama proses (name_val_buffer)
+                syscall(15, i, (uint32_t)&pid_val, (uint32_t)name_val_buffer); 
+
+                if (pid_val == (uint32_t)-1) { // Asumsi kernel mengembalikan -1 jika indeks tidak valid/error
+                    // Bisa tambahkan pesan error atau lewati saja
+                    continue; 
+                }
+
+                char temp_str_pid[12]; // Buffer untuk konversi PID ke string
+                simple_itoa(pid_val, temp_str_pid);
+
+                putsAttribute p_attr_data = { .text_color = COLOR_WHITE };
+                
+                // Cetak PID
+                p_attr_data.count = strlen(temp_str_pid);
+                syscall(6, (uint32_t)temp_str_pid, (uint32_t)&p_attr_data, (uint32_t)&cursor_position);
+
+                // Cetak spasi pemisah
+                p_attr_data.count = strlen("     "); 
+                syscall(6, (uint32_t)"     ", (uint32_t)&p_attr_data, (uint32_t)&cursor_position);
+                
+                // Cetak Nama Proses
+                p_attr_data.count = strlen(name_val_buffer);
+                syscall(6, (uint32_t)name_val_buffer, (uint32_t)&p_attr_data, (uint32_t)&cursor_position);
+                
+                print_newline();
+            }
+        }
+        else {
             print_unknown(command.info, command.len_info);
         }
     } 
