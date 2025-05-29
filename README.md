@@ -1,3 +1,18 @@
-[![Review Assignment Due Date](https://classroom.github.com/assets/deadline-readme-button-22041afd0340ce965d47ae6ef1cefeee28c7c493a6346c4f15d667ab976d596c.svg)](https://classroom.github.com/a/RYoGTaJ4)
-# Template Dasar IF2130 - 2025
-Template dasar untuk IF2130 - Sistem Operasi 2025
+# Tugas Besar IF2130 - Sistem Operasi - 2025
+
+## About The Project
+<p align = "justify">
+Operating System x64 with EXT2 from scratch.
+  
+## Author
+Author 1 : Ranashahira Reztaputri (13523007)
+<br>
+Author 2 : Clarissa Nethania Tambunan (13523016)
+<br>
+Author 4 : Najwa Kahani Fatima (13523043)
+<br>
+Author 4 : Mayla Yaffa Ludmilla (13523050)
+<br>
+Author 5 : Noumisyifa Nabila Nareswari (1352358)
+<br>
+Instansi : Teknik Informatika ~ Institut Teknologi Bandung (ITB)
