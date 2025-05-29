@@ -311,7 +311,7 @@ int main(void) {
             syscall(8, cursor_position.row, cursor_position.col, COLOR_WHITE);
         } else if (command.len_info == 2 && !memcmp(command.info, "ps", 2)) {
             uint32_t process_count = 0;
-            // Panggil syscall 15 dengan sub-operasi 0xFFFFFFFF (atau angka khusus lain) di ebx untuk mendapatkan jumlah proses.
+            // Panggil syscall 15 dengan sub-operasi 0xFFFFFFFF (marker) di ebx untuk mendapatkan jumlah proses.
             // Jumlah proses akan disimpan di alamat yang ditunjuk oleh ecx.
             syscall(15, 0xFFFFFFFF, (uint32_t)&process_count, 0);
 
@@ -331,25 +331,21 @@ int main(void) {
                 // edx = pointer ke buffer untuk menyimpan nama proses (name_val_buffer)
                 syscall(15, i, (uint32_t)&pid_val, (uint32_t)name_val_buffer); 
 
-                if (pid_val == (uint32_t)-1) { // Asumsi kernel mengembalikan -1 jika indeks tidak valid/error
-                    // Bisa tambahkan pesan error atau lewati saja
+                if (pid_val == (uint32_t)-1) { 
                     continue; 
                 }
 
-                char temp_str_pid[12]; // Buffer untuk konversi PID ke string
+                char temp_str_pid[12]; 
                 simple_itoa(pid_val, temp_str_pid);
 
                 putsAttribute p_attr_data = { .text_color = COLOR_WHITE };
                 
-                // Cetak PID
                 p_attr_data.count = strlen(temp_str_pid);
                 syscall(6, (uint32_t)temp_str_pid, (uint32_t)&p_attr_data, (uint32_t)&cursor_position);
 
-                // Cetak spasi pemisah
                 p_attr_data.count = strlen("     "); 
                 syscall(6, (uint32_t)"     ", (uint32_t)&p_attr_data, (uint32_t)&cursor_position);
                 
-                // Cetak Nama Proses
                 p_attr_data.count = strlen(name_val_buffer);
                 syscall(6, (uint32_t)name_val_buffer, (uint32_t)&p_attr_data, (uint32_t)&cursor_position);
                 
