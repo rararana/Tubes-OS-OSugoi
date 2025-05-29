@@ -15,6 +15,7 @@
 #include "../command/find.h"
 
 #define BLOCK_COUNT 16 
+#define MAX(a, b) ((a) > (b) ? (a) : (b))
 
 /* STRUCT to be used*/
 CP cursor_position = {
@@ -203,6 +204,25 @@ void print_newline() {
     syscall(8, cursor_position.row, cursor_position.col, COLOR_WHITE);
 }
 
+// Helper function to show success message
+void show_success_msg(char *suc_msg) {
+    putsAttribute pa = {
+        .count = strlen(suc_msg),
+        .text_color = COLOR_YELLOW,
+    };
+    syscall(6, (uint32_t) suc_msg, (uint32_t) &pa, (uint32_t) &cursor_position);
+    print_newline();
+}
+
+// Helper function to show error message
+void show_cd_error(char *error_msg) {
+    putsAttribute p_attr_err;
+    p_attr_err.count = strlen(error_msg);
+    p_attr_err.text_color = COLOR_LIGHT_RED;
+    syscall(6, (uint32_t)error_msg, (uint32_t)&p_attr_err, (uint32_t)&cursor_position);
+    print_newline();
+}
+
 int main(void) { 
 
     initialize_shell_cwd();
@@ -225,59 +245,9 @@ int main(void) {
     cursor_position.col = 0;
     cursor_position.row = 0;
 
-    // test_keyboard_simple();
-
-    // TESTING CAT
-    // Test file 1
-    // char* test_content1 = "Hello, World!\nThis is a test file for EXT2.\nLine 3 of the test file.\nEnd of file.\n";
-    // struct EXT2DriverRequest write_request1 = {
-    //     .buf = test_content1,
-    //     .name = "test.txt",
-    //     .name_len = 8,
-    //     .parent_inode = current_working_directory.current_inode,
-    //     .buffer_size = strlen(test_content1),
-    //     .is_directory = false
-    // };
-    
-    // uint8_t write_result1;
-    // syscall(2, (uint32_t) &write_request1, (uint32_t) &write_result1, 0);
-    
-    // // Test file 2
-    // char* test_content2 = "File kedua untuk testing.\nBaris kedua file kedua.\nSelesai.\n";
-    // struct EXT2DriverRequest write_request2 = {
-    //     .buf = test_content2,
-    //     .name = "file2.txt",
-    //     .name_len = 9,
-    //     .parent_inode = current_working_directory.current_inode,
-    //     .buffer_size = strlen(test_content2),
-    //     .is_directory = false
-    // };
-    
-    // uint8_t write_result2;
-    // syscall(2, (uint32_t) &write_request2, (uint32_t) &write_result2, 0);
-
-    // // Test file 3 - empty file
-    // char* test_content3 = "";
-    // struct EXT2DriverRequest write_request3 = {
-    //     .buf = test_content3,
-    //     .name = "empty.txt",
-    //     .name_len = 9,
-    //     .parent_inode = current_working_directory.current_inode,
-    //     .buffer_size = 0,
-    //     .is_directory = false
-    // };
-    
-    // uint8_t write_result3;
-    // syscall(2, (uint32_t) &write_request3, (uint32_t) &write_result3, 0);
-
 
     CommandStruct command;
     Arg args_list[DEFAULT_ARGS_COUNT];
-
-    // putsAttribute p = {
-    //     .count = 0,
-    //     .text_color = COLOR_WHITE
-    // };
 
     while (true) {
         print_user();
@@ -286,62 +256,52 @@ int main(void) {
         memset(&args_list, 0x0, sizeof(args_list));
 
         get_command(&command, args_list);
-        if(!memcmp(command.info, "mkdir", command.len_info)){
+        if(!memcmp(command.info, "mkdir", MAX(command.len_info, 5))){
             mkdir(&args_list[0]);
-        } else if(!memcmp(command.info, "ls", command.len_info)){
+        } else if(!memcmp(command.info, "ls",  MAX(command.len_info, 2))){
             ls_command();
-        } else if(!memcmp(command.info, "rm", command.len_info)){
+        } else if(!memcmp(command.info, "rm",  MAX(command.len_info, 2))){
             rm(&args_list[0]);
-            //cd_refresh();
-        } else if(!memcmp(command.info, "cat", command.len_info)){
+        } else if(!memcmp(command.info, "cat", MAX(command.len_info, 3))){
             cat(&args_list[0]);
-            //cd_refresh();
-        } else if(!memcmp(command.info, "echo", command.len_info)){
+        } else if(!memcmp(command.info, "echo",  MAX(command.len_info, 4))){
             EchoArgs eargs = {0};
             if (parse_echo_args(&command.info[command.len_info], &eargs))
                 echo(&eargs);
             else
-                print_unknown("echo", 4);
-        } else if(!memcmp(command.info, "cp", command.len_info)){
+                show_cd_error("echo: command is not complete");
+        } else if(!memcmp(command.info, "cp",  MAX(command.len_info, 2))){
             if (command.argument_neff >= 2)
                 cp(&args_list[0], &args_list[1]);
             else
-                print_unknown("cp", 2);
-        } else if(!memcmp(command.info, "cd", command.len_info)) {
+                show_cd_error("cp: command is not complete");
+        } else if(!memcmp(command.info, "cd",  MAX(command.len_info, 2))) {
             cd_command(args_list[0].info);
-        } 
-        else if (!memcmp(command.info, "mv", command.len_info)) { // <-- BLOK INTEGRASI MV
-            if (command.argument_neff >= 2) { // mv butuh minimal 2 argumen
+        } else if (!memcmp(command.info, "mv",  MAX(command.len_info, 2))) {
+            if (command.argument_neff >= 2) {
                 char* mv_args_ptr[2]; 
-                mv_args_ptr[0] = args_list[0].info; // Path sumber dari argumen pertama
-                mv_args_ptr[1] = args_list[1].info; // Path tujuan dari argumen kedua
-                // mv_command mengharapkan jumlah argumen yang relevan untuk mv (yaitu 2)
+                mv_args_ptr[0] = args_list[0].info;
+                mv_args_ptr[1] = args_list[1].info;
                 mv_command(mv_args_ptr, 2); 
             } else {
-                // Handle error jika argumen mv kurang
-                char msg_mv_err[] = "mv: missing source or destination operand\n";
-                putsAttribute pa_err = {strlen(msg_mv_err), COLOR_LIGHT_RED};
-                syscall(6, (uint32_t)msg_mv_err, (uint32_t)&pa_err, (uint32_t)&cursor_position);
-                print_newline(); // Pastikan ada baris baru setelah pesan error
+                show_cd_error("mv: missing source or destination operand");
             }
-        } 
-        else if (command.len_info == 4 && memcmp(command.info, "find", 4) == 0) {
+        } else if (!memcmp(command.info, "find",  MAX(command.len_info, 4))) {
             if (command.argument_neff >= 1) {
                 char* find_args[1];
                 find_args[0] = args_list[0].info;
                 find_command(find_args, 1);
             } else {
-                char msg_err[] = "find: missing filename operand\n";
-                putsAttribute pa={strlen(msg_err), COLOR_LIGHT_RED};
-                syscall(6, (uint32_t)msg_err, (uint32_t)&pa, (uint32_t)&cursor_position);
-                print_newline();
+                show_cd_error("find: missing filename operand");
             }
-        } 
-        else {
+        } else if (!memcmp(command.info, "cls", MAX(command.len_info, 3))) {
+            syscall(9,0,0,0);
+            cursor_position.row = 0;
+            cursor_position.col = 0;
+            syscall(8, cursor_position.row, cursor_position.col, COLOR_WHITE);
+        } else {
             print_unknown(command.info, command.len_info);
         }
-        // p.count = strlen(command.info);
-        // syscall(6, (uint32_t) command.info, (uint32_t) &p, (uint32_t) &cursor_position);
     } 
  
     return 0; 

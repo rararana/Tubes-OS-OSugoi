@@ -43,19 +43,8 @@ void cat(Arg* argument) {
             i++;
             current_char = file_buffer[i];
         }
+        print_newline();
     } else {
-        char error_msg[] = "cat: file not found or cannot be read\n";
-        for (int j = 0; error_msg[j] != '\0'; j++) {
-            if (error_msg[j] == '\n') {
-                cursor_position.col = 0;
-                cursor_position.row++;
-            } else {
-                syscall(5, (uint32_t) &error_msg[j], COLOR_WHITE, (uint32_t) &cursor_position);
-                cursor_position.col++;
-            }
-        }
+        show_cd_error("cat: file not found or cannot be read");
     }
-    
-    cursor_position.col = 0;
-    cursor_position.row++;
 }

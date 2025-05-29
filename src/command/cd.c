@@ -137,14 +137,9 @@ void cd_command(char *path) {
     // Success - update current working directory
     current_working_directory.current_inode = target_inode;
     strcpy(current_working_directory.current_path_string, new_path);
-    char com[256];
-    sprintf(com, "moved to %s", new_path);
-    putsAttribute pa = {
-        .count = strlen(com),
-        .text_color = COLOR_GREEN,
-    };
-    syscall(6, (uint32_t) com, (uint32_t) &pa, (uint32_t) &cursor_position);
-    print_newline();
+    // char success[256];
+    // sprintf(success, "moved to %s", new_path);
+    // show_success_msg(success);
 }
 
 // Helper function to find directory entry by name
@@ -211,14 +206,4 @@ bool is_directory(uint32_t inode) {
     syscall(1, (uint32_t)&request, (uint32_t)&retcode, 0);
     
     return (retcode == 0); // If we can read it as directory, it's a directory
-}
-
-// Helper function to show error message
-void show_cd_error(char *error_msg) {
-    putsAttribute p_attr_err;
-    p_attr_err.count = strlen(error_msg);
-    p_attr_err.text_color = COLOR_LIGHT_RED;
-    syscall(6, (uint32_t)error_msg, (uint32_t)&p_attr_err, (uint32_t)&cursor_position);
-    cursor_position.row++;
-    cursor_position.col = 0;
 }
