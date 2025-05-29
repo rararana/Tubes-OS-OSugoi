@@ -11,7 +11,7 @@
 #include "../stdlib/string.h"
 #include "../paging/paging.h"
 #include "../process/process.h"
-
+#include "../scheduler/scheduler.h"
 
 extern struct PageDirectory _paging_kernel_page_directory;
 char msg_buffer[80];
@@ -25,12 +25,48 @@ void log(const char* msg) {
 }
 
 
+// void kernel_setup(void) {
+//     // Initialize system components
+//     load_gdt(&_gdt_gdtr);
+//     pic_remap();
+//     initialize_idt();
+
+//     activate_keyboard_interrupt();
+//     framebuffer_clear();
+//     framebuffer_set_cursor(0, 0);
+//     initialize_filesystem_ext2();
+//     gdt_install_tss();
+//     set_tss_register();
+
+//     // log("System initialization complete");
+
+//     // Allocate first 4 MiB virtual memory 
+//     paging_allocate_user_page_frame(&_paging_kernel_page_directory, (uint8_t*) 0);
+
+//     // Write shell into memory 
+//     struct EXT2DriverRequest request = { 
+//         .buf                   = (uint8_t*) 0, 
+//         .name                  = "shell", 
+//         .parent_inode          = 1, 
+//         .buffer_size           = 0x100000, 
+//         .name_len              = 5, 
+//     }; 
+//     read(request);
+
+//     // Set TSS $esp pointer and jump into shell  
+//     set_tss_kernel_current_stack(); 
+//     process_create_user_process(request); 
+//     paging_use_page_directory(_process_list[0].context.page_directory_virtual_addr); 
+//     kernel_execute_user_program((uint8_t*) 0);      
+       
+//     while (true);
+// }
+
+
 void kernel_setup(void) {
-    // Initialize system components
     load_gdt(&_gdt_gdtr);
     pic_remap();
     initialize_idt();
-
     activate_keyboard_interrupt();
     framebuffer_clear();
     framebuffer_set_cursor(0, 0);
@@ -38,31 +74,23 @@ void kernel_setup(void) {
     gdt_install_tss();
     set_tss_register();
 
-    // log("System initialization complete");
+    // Write shell into memory
+    struct EXT2DriverRequest request = {
+        .buf                   = (uint8_t*) 0,
+        .name                  = "shell",
+        .parent_inode          = 1,
+        .buffer_size           = 0x100000,
+        .name_len              = 5,
+    };
 
-    // Allocate first 4 MiB virtual memory 
-    paging_allocate_user_page_frame(&_paging_kernel_page_directory, (uint8_t*) 0);
+    // Set TSS.esp0 for interprivilege interrupt
+    set_tss_kernel_current_stack();
 
-    // Write shell into memory 
-    struct EXT2DriverRequest request = { 
-        .buf                   = (uint8_t*) 0, 
-        .name                  = "shell", 
-        .parent_inode          = 1, 
-        .buffer_size           = 0x100000, 
-        .name_len              = 5, 
-    }; 
-    read(request);
-
-    // Set TSS $esp pointer and jump into shell  
-    set_tss_kernel_current_stack(); 
-    process_create_user_process(request); 
-    paging_use_page_directory(_process_list[0].context.page_directory_virtual_addr); 
-    kernel_execute_user_program((uint8_t*) 0);      
-       
-    while (true);
+    // Create init process and execute it
+    process_create_user_process(request);
+    scheduler_init();
+    scheduler_switch_to_next_process();
 }
-
-
 
 
 
