@@ -796,7 +796,7 @@ int8_t write(struct EXT2DriverRequest *request) {
     uint8_t new_entry_file_type;
     uint32_t prefered_bgd_for_new_node = inode_to_bgd(new_inode_num);
 
-    if (request->buffer_size == 0) { 
+    if (request->is_directory) { 
         new_inode_obj.i_mode = EXT2_S_IFDIR | DEFAULT_DIR_PERMISSIONS;
         new_entry_file_type = EXT2_FT_DIR;
         
