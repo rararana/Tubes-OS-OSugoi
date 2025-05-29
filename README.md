@@ -4,15 +4,31 @@
 <p align = "justify">
 Operating System x64 with EXT2 from scratch.
   
-## Author
-Author 1 : Ranashahira Reztaputri (13523007)
-<br>
-Author 2 : Clarissa Nethania Tambunan (13523016)
-<br>
-Author 4 : Najwa Kahani Fatima (13523043)
-<br>
-Author 4 : Mayla Yaffa Ludmilla (13523050)
-<br>
-Author 5 : Noumisyifa Nabila Nareswari (1352358)
-<br>
+<div id="Author">
+  <strong>
+    <h3>Author</h3>
+    <table align="center">
+      <tr>
+        <td>NIM</td>
+        <td>Nama</td>
+      </tr>
+      <tr>
+        <td>13523007</td>
+        <td>Ranashahira Reztaputri</td>
+      </tr>
+      <tr>
+        <td>13523016</td>
+        <td>Clarissa Nethania Tambunan</td>
+      <tr>
+        <td>13523043</td>
+        <td>Najwa Kahani Fatima</td>
+      </tr>
+      <tr>
+        <td>13523058</td>
+        <td>Noumisyifa Nabila Nareswari</td>
+      </tr>
+    </table>
+  </strong>
+</div>
+
 Instansi : Teknik Informatika ~ Institut Teknologi Bandung (ITB)
