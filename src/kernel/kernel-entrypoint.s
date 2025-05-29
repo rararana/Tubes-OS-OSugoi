@@ -96,13 +96,33 @@ kernel_execute_user_program:
     ; [esp] -> eip, [esp+4] -> cs, [esp+8] -> eflags, [] -> user esp, [] -> user ss 
     mov  ecx, [esp+4] ; Save first (before pushing anything to stack) for last push 
     push eax ; Stack segment selector (GDT_USER_DATA_SELECTOR), user privilege 
-    mov  eax, ecx 
-    add  eax, 0x400000 - 4 
-    ; mov eax, 0xBFFFFFFC ; TAMBAHAN
+    ; mov  eax, ecx 
+    ; add  eax, 0x400000 - 4  
+    mov eax, 0xBFFFFFFC ; TAMBAHAN
     push eax ; User space stack pointer (esp), move it into last 4 MiB 
     pushf    ; eflags register state, when jump inside user program 
     mov  eax, 0x18 | 0x3 ; 0x1B ADJUSTED
     push eax ; Code segment selector (GDT_USER_CODE_SELECTOR), user privilege 
     mov  eax, ecx 
     push eax ; eip register to jump back 
+    iret
+
+global process_context_switch
+
+; Load struct Context (CPU GP-register + CR3) then jump
+; Function Signature: void process_context_switch(struct Context ctx);
+process_context_switch:
+    ; Using iret (return instruction for interrupt) technique for privilege change
+
+    lea  ecx, [esp+0x04] ; Save the base address for struct Context ctx
+    mov esp, ecx ;
+    
+    popad 
+    
+    ; Restore segment registers
+    pop gs
+    pop fs
+    pop es
+    pop ds
+
     iret
