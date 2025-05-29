@@ -217,6 +217,47 @@ void syscall(struct InterruptFrame frame) {
 exec_end_case14_v2:
             break;
         case 15:
+            {
+                uint32_t operation_or_index = frame.cpu.general.ebx;
+
+                if (operation_or_index == 0xFFFFFFFF) { // Sub-operasi: Dapatkan jumlah proses
+                    uint32_t* user_process_count_ptr = (uint32_t*)frame.cpu.general.ecx;
+                    // PENTING: Validasi pointer sebelum menulis
+                    if (user_process_count_ptr != NULL) { // Anda mungkin perlu validasi alamat user-space
+                        *user_process_count_ptr = process_manager_state.active_process_count;
+                    }
+                } else { // Sub-operasi: Dapatkan info proses berdasarkan indeks dari daftar proses AKTIF
+                    uint32_t target_idx_in_active_list = operation_or_index;
+                    uint32_t* user_pid_ptr = (uint32_t*)frame.cpu.general.ecx;
+                    char* user_name_buffer = (char*)frame.cpu.general.edx; 
+                    
+                    // PENTING: Validasi pointer sebelum menulis
+                    if (user_pid_ptr == NULL || user_name_buffer == NULL) { // Validasi dasar
+                        break; 
+                    }
+
+                    uint32_t current_active_proc_scanned_idx = 0;
+                    bool found = false;
+                    for (uint32_t i = 0; i < PROCESS_COUNT_MAX; i++) {
+                        if (process_manager_state._process_used[i]) { // Hanya proses yang aktif
+                            if (current_active_proc_scanned_idx == target_idx_in_active_list) {
+                                *user_pid_ptr = _process_list[i].metadata.pid;
+                                // Salin nama, pastikan tidak overflow dan null-terminated
+                                // KERNEL_PROCESS_NAME_BUFFER_SIZE harus sesuai dengan yang diharapkan shell (11)
+                                strncpy(user_name_buffer, _process_list[i].metadata.name, 10);
+                                user_name_buffer[10] = '\0'; 
+                                found = true;
+                                break;
+                            }
+                            current_active_proc_scanned_idx++;
+                        }
+                    }
+                    if (!found) { 
+                        *user_pid_ptr = (uint32_t)-1; // Indikasi proses tidak ditemukan/indeks salah
+                        user_name_buffer[0] = '\0';   // Kirim string kosong untuk nama
+                    }
+                }
+            }
             break;
         case 16: {                                   /* SYS_KILL */
             uint32_t pid = frame.cpu.general.ebx;    /* arg0 = pid to kill */
