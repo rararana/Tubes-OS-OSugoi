@@ -437,3 +437,43 @@ char *strchr(const char *s, int c) {
 
     return NULL;
 }
+
+void reverse(char s[]) {
+    int i, j;
+    char c;
+    int len = strlen(s); // Pastikan strlen sudah ada di string.c atau diinclude dari header lain
+    for (i = 0, j = len - 1; i < j; i++, j--) {
+        c = s[i];
+        s[i] = s[j];
+        s[j] = c;
+    }
+}
+
+void simple_itoa(uint32_t n, char s[]) {
+    uint32_t i = 0;
+    if (n == 0) {
+        s[i++] = '0';
+        s[i] = '\0';
+        return;
+    }
+    while (n != 0) {
+        s[i++] = (n % 10) + '0';
+        n = n / 10;
+    }
+    s[i] = '\0';
+    reverse(s);
+}
+
+uint32_t simple_atoi(char *str) {
+    uint32_t res = 0;
+    int i = 0;
+    while (str[i] != '\0') {
+        if (str[i] >= '0' && str[i] <= '9') {
+            res = res * 10 + str[i] - '0';
+        } else {
+            break; 
+        }
+        i++;
+    }
+    return res;
+}

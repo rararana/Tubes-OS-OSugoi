@@ -73,5 +73,7 @@ char *strcat(char *dest, const char *src);
 char *strncat(char *dest, const char *src, size_t n);
 char* itoa_simple(int value, char* str, int base);
 char *strchr(const char *s, int c);
+void reverse(char s[]);
+void simple_itoa(uint32_t n, char s[]);
 
 #endif
