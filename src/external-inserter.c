@@ -23,7 +23,7 @@ char readme_content[512] =
     "13523016 - clarissa nethania tambunan\n"
     "13523043 - najwa kahani fatima\n"
     "13523050 - mayla yaffa ludmilla\n"
-    "13523058 - noumisyifa nabila nareswari\n";
+    "13523058 - noumisyifa nabila nareswari";
 
 
 void read_blocks(void *ptr, uint32_t logical_block_address, uint8_t block_count) {
