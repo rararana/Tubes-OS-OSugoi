@@ -5,8 +5,9 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-#include "process.h"
-#include "../interrupt/interrupt.h"
+// #include "process.h"
+// #include "../interrupt/interrupt.h"
+#include "../definitions.h"
 #include "../paging/paging.h"
 #include "../filesystem/ext2.h"
 #include "../framebuffer/portio.h"

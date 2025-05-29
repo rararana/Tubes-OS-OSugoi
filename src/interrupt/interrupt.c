@@ -150,7 +150,19 @@ void syscall(struct InterruptFrame frame) {
                 );
             }
             break;
-        case 13:
+        case 13: // Asumsi 13 adalah nomor syscall untuk EXIT
+            {
+                // uint32_t exit_code = frame.cpu.general.ebx; // Ambil exit code dari ebx
+                // struct ProcessControlBlock *current_pcb = process_get_current_running_pcb_pointer();
+                if (current_process_idx < PROCESS_COUNT_MAX && process_manager_state._process_used[current_process_idx] ) {
+                    uint32_t pid_to_terminate = _process_list[current_process_idx].metadata.pid;
+                    process_destroy(pid_to_terminate);
+                }
+                // PENTING: Setelah proses saat ini dihentikan,
+                // kita tidak bisa kembali ke sana. Kita HARUS memanggil scheduler
+                // untuk menjalankan proses lain.
+                scheduler_switch_to_next_process(); // Fungsi ini adalah noreturn
+            }
             break;
         case 14:
             break;
@@ -161,6 +173,16 @@ void syscall(struct InterruptFrame frame) {
 
 
 void main_interrupt_handler(struct InterruptFrame frame) {
+    uint32_t user_esp = 0;
+    uint32_t user_ss = 0;
+    bool from_user_mode = (frame.int_stack.cs & 0x3) == 0x3;
+
+    if(from_user_mode){
+        uint32_t *stack_after_eflags = (uint32_t*)(&frame.int_stack.eflags) + 1;
+        user_esp = stack_after_eflags[0]; // ESP user
+        user_ss  = stack_after_eflags[1]; // SS user
+    }
+
     switch (frame.int_number) {
         case PAGE_FAULT:
             __asm__("hlt");
@@ -172,8 +194,66 @@ void main_interrupt_handler(struct InterruptFrame frame) {
         case(SYSCALL): // System call interrupt
             syscall(frame);
             break;
+        case (PIC1_OFFSET + IRQ_TIMER): // Timer Interrupt (IRQ0)
+            {
+                // 1. Simpan konteks proses yang sedang berjalan saat ini
+                if (current_process_idx < PROCESS_COUNT_MAX &&
+                    process_manager_state._process_used[current_process_idx]) {
+                    
+                    struct ProcessControlBlock *pcb = &_process_list[current_process_idx];
+
+                    // Salin register general purpose dan segment data dari frame.cpu
+                    pcb->context.cpu = frame.cpu; 
+                    
+                    // Salin EIP, CS, EFLAGS dari frame.int_stack
+                    pcb->context.eip    = frame.int_stack.eip;
+                    pcb->context.cs     = frame.int_stack.cs;
+                    pcb->context.eflags = frame.int_stack.eflags;
+
+                    // Simpan ESP dan SS user mode jika interrupt datang dari user mode
+                    if (from_user_mode) {
+                        pcb->context.esp = user_esp;
+                        pcb->context.ss  = user_ss;
+                    } else {
+                        // Jika interrupt terjadi saat di kernel mode (misalnya, nested interrupt,
+                        // atau proses kernel murni yang di-preempt), ESP yang relevan adalah kernel ESP.
+                        // Kernel ESP saat ini (frame.cpu.stack.esp) adalah ESP *setelah* semua register di-push oleh stub.
+                        // ESP yang perlu disimpan adalah ESP *sebelum* interrupt handler ini dipanggil,
+                        // yaitu ESP yang akan dipulihkan oleh iret.
+                        // Untuk proses kernel, ESP dan SS nya mungkin selalu menunjuk ke stack kernelnya.
+                        // Field `context.esp` dan `context.ss` di PCB untuk proses kernel
+                        // mungkin perlu penanganan khusus atau tidak diubah jika selalu sama.
+                        // Untuk kesederhanaan awal, jika interrupt dari kernel, kita mungkin tidak perlu
+                        // menyimpan ESP/SS secara khusus di sini karena `process_context_switch`
+                        // akan memuatnya dari konteks proses kernel yang dituju.
+                        // Namun, jika proses kernel juga di-preempt, kernel stack pointer-nya perlu disimpan.
+                        // Untuk OS sederhana dengan proses user, fokus pada penyimpanan ESP/SS user.
+                        // Jika `from_user_mode` salah, maka `pcb->context.esp` dan `ss` tidak akan terupdate dengan benar.
+                        // Ini bagian yang tricky.
+                        // Untuk sekarang, kita asumsikan timer interrupt utama terjadi dari user mode,
+                        // atau jika dari kernel mode, ESP/SS yang ada di PCB sudah benar untuk proses kernel.
+                    }
+                    
+                    // Page directory sudah ada di pcb->context.page_directory_virtual_addr,
+                    // tidak perlu disalin dari frame karena tidak berubah oleh interrupt biasa.
+
+                    // Ubah status proses yang diinterupsi menjadi READY (jika sedang RUNNING)
+                    if (pcb->metadata.state == PROCESS_RUNNING) {
+                        pcb->metadata.state = PROCESS_READY;
+                    }
+                }
+
+                // 2. Kirim ACK ke PIC untuk timer SEBELUM memanggil scheduler yang mungkin tidak kembali
+                pic_ack(IRQ_TIMER);
+
+                // 3. Panggil scheduler untuk memilih dan beralih ke proses berikutnya
+                scheduler_switch_to_next_process(); // Fungsi ini noreturn
+            }
+            break;
         default:
-            framebuffer_write(40, 0, frame.int_number, 0xF, 0);
+            framebuffer_write(0, 0, frame.int_number, 0xF, 0); // Tampilkan nomor interrupt
+            framebuffer_write_string(1, 0, "Unhandled Interrupt!", 0x0C, 0x00);
+            // Anda bisa menambahkan __asm__("hlt") di sini jika ini adalah kondisi fatal
             break;
     }
 }
