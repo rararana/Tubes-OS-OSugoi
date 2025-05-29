@@ -11,6 +11,7 @@
 #include "../paging/paging.h"
 #include "../filesystem/ext2.h"
 #include "../framebuffer/portio.h"
+#include "../scheduler/scheduler.h"
 
 #define PROCESS_NAME_LENGTH_MAX          32
 #define PROCESS_PAGE_FRAME_COUNT_MAX     8
@@ -56,16 +57,7 @@
  * @param eflags                      Flag register to load before resuming the execution
  * @param page_directory_virtual_addr CPU register CR3, containing pointer to active page directory
  */
-struct Context {
-    // TODO: Add important field here
-    struct CPURegister cpu;
-    uint32_t eip;
-    uint32_t cs;
-    uint32_t eflags;
-    uint32_t esp;
-    uint32_t ss;
-    struct PageDirectory *page_directory_virtual_addr;
-};
+
 
 typedef enum PROCESS_STATE {
     // TODO: Add process states
@@ -137,6 +129,6 @@ bool process_destroy(uint32_t pid);
 uint32_t process_list_get_inactive_index();
 uint32_t process_generate_new_pid();
 uint32_t ceil_div(uint32_t a, uint32_t b);
-
+void terminate_current_process();
 
 #endif

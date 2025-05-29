@@ -148,3 +148,19 @@ int32_t process_create_user_process(struct EXT2DriverRequest request) {
 exit_cleanup:
     return retcode;
 }
+
+void terminate_current_process() {
+    struct ProcessControlBlock *pcb =
+        process_get_current_running_pcb_pointer();
+
+    pcb->metadata.state     = PROCESS_TERMINATED;
+    process_manager_state.active_process_count--;
+
+    // Bebaskan page directory + memori virtual
+    paging_free_page_directory(pcb->context.page_directory_virtual_addr);
+
+    // Pindah ke proses selanjutnya
+    scheduler_switch_to_next_process();
+
+    __builtin_unreachable();  // karena tidak akan kembali
+}

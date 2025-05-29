@@ -12,6 +12,7 @@
 #include "../paging/paging.h"
 #include "../process/process.h"
 #include "../scheduler/scheduler.h"
+#include "../definitions.h"
 
 extern struct PageDirectory _paging_kernel_page_directory;
 char msg_buffer[80];

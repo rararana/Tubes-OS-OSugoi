@@ -62,6 +62,17 @@ struct CPURegister {
 #define PIC_ACK              0x20
 #define PIC_DISABLE_ALL_MASK 0xFF
 
+struct Context {
+    // TODO: Add important field here
+    struct CPURegister cpu;
+    uint32_t eip;
+    uint32_t cs;
+    uint32_t eflags;
+    uint32_t esp;
+    uint32_t ss;
+    struct PageDirectory *page_directory_virtual_addr;
+};
+
 #define MAX_PATH_LEN 256
 
 #endif // ARCH_TYPES_H

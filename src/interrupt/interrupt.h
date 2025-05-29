@@ -5,7 +5,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include "../definitions.h"
-// #include "../process/process.h"
+#include "../process/process.h"
 #include "../scheduler/scheduler.h"
 
 /* -- PIC constants -- */

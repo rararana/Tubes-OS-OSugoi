@@ -218,7 +218,20 @@ exec_end_case14_v2:
             break;
         case 15:
             break;
-        case 16:
+        case 16: {                                   /* SYS_KILL */
+            uint32_t pid = frame.cpu.general.ebx;    /* arg0 = pid to kill */
+            bool ok;
+            /* If caller tries to kill itself, use the helper that
+            already does proper context-switching. */
+            struct ProcessControlBlock *curr = process_get_current_running_pcb_pointer();
+            if (curr && curr->metadata.pid == pid) {
+                terminate_current_process(0);        /* never returns */
+                __builtin_unreachable();
+            }
+
+            /* otherwise destroy target */
+            ok = process_destroy(pid);               /* frees memory & PCB */
+            frame.cpu.general.eax = ok;              /* return 1 = success, 0 = not found */
             break;
         case 17:
             struct EXT2DriverRequest request = {
