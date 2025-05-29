@@ -6,4 +6,4 @@ _start:
     call main 
     mov ebx, eax
     mov eax, 13
-    jmp  $
+    int 0x30
