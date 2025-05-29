@@ -24,6 +24,10 @@ Operating System x64 with EXT2 from scratch.
         <td>Najwa Kahani Fatima</td>
       </tr>
       <tr>
+        <td>13523050</td>
+        <td>Mayla Yaffa Ludmilla</td>
+      </tr>
+      <tr>
         <td>13523058</td>
         <td>Noumisyifa Nabila Nareswari</td>
       </tr>
