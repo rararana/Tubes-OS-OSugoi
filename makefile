@@ -122,6 +122,23 @@ user-shell:
 	@size --target=binary $(OUTPUT_FOLDER)/shell 
 	@rm -f *.o 
 
+user-clock:
+	@$(ASM) $(AFLAGS) $(SOURCE_FOLDER)/clock/crt0-clock.s -o crt0-clock.o
+	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/clock/clock.c -o clock.o
+	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/stdlib/string.c -o string.o
+	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/clock/cmos.c -o cmos.o
+	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/framebuffer/portio.c -o portio.o
+	
+	@$(LIN) -T $(SOURCE_FOLDER)/clock/clock-linker.ld -melf_i386 --oformat=binary crt0-clock.o clock.o cmos.o portio.o string.o -o $(OUTPUT_FOLDER)/clock
+	@echo Linking object shell object files and generate flat binary...
+	@$(LIN) -T $(SOURCE_FOLDER)/clock/clock-linker.ld -melf_i386 --oformat=elf32-i386 crt0-clock.o clock.o cmos.o portio.o string.o -o $(OUTPUT_FOLDER)/clock_elf
+	@echo Linking object clock object files and generate ELF32 for debugging...
+	@size --target=binary bin/clock
+	@rm -f *.o
+
+insert-clock: inserter user-clock
+	@cd $(OUTPUT_FOLDER); ./inserter clock 1 $(DISK_NAME).bin
+
 insert-shell: inserter user-shell 
 	@echo Inserting shell into root directory... 
 	cd $(OUTPUT_FOLDER); ./inserter shell 1 $(DISK_NAME).bin

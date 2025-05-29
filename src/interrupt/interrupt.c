@@ -209,6 +209,10 @@ void syscall(struct InterruptFrame frame) {
                 }
             }
             break;
+        case 16:
+            break;
+        case 17:
+            break;
     } 
 } 
 
