@@ -12,6 +12,7 @@
 #include "../command/cp.h"
 #include "../command/cd.h"
 #include "../command/mv.h"
+#include "../command/find.h"
 
 #define BLOCK_COUNT 16 
 
@@ -323,7 +324,20 @@ int main(void) {
                 syscall(6, (uint32_t)msg_mv_err, (uint32_t)&pa_err, (uint32_t)&cursor_position);
                 print_newline(); // Pastikan ada baris baru setelah pesan error
             }
-        } else {
+        } 
+        else if (command.len_info == 4 && memcmp(command.info, "find", 4) == 0) {
+            if (command.argument_neff >= 1) {
+                char* find_args[1];
+                find_args[0] = args_list[0].info;
+                find_command(find_args, 1);
+            } else {
+                char msg_err[] = "find: missing filename operand\n";
+                putsAttribute pa={strlen(msg_err), COLOR_LIGHT_RED};
+                syscall(6, (uint32_t)msg_err, (uint32_t)&pa, (uint32_t)&cursor_position);
+                print_newline();
+            }
+        } 
+        else {
             print_unknown(command.info, command.len_info);
         }
         // p.count = strlen(command.info);
