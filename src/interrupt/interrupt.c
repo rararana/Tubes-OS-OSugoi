@@ -232,6 +232,7 @@ exec_end_case14_v2:
             /* otherwise destroy target */
             ok = process_destroy(pid);               /* frees memory & PCB */
             frame.cpu.general.eax = ok;              /* return 1 = success, 0 = not found */
+        }
             break;
         case 17:
             struct EXT2DriverRequest request = {
