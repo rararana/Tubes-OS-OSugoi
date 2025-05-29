@@ -6,6 +6,7 @@
 #include "../filesystem/ext2.h"
 #include "../framebuffer/framebuffer.h"
 #include "../stdlib/string.h"
+#include "../clock/cmos.h"
 
 void io_wait(void) {
     out(0x80, 0);
@@ -220,6 +221,18 @@ exec_end_case14_v2:
         case 16:
             break;
         case 17:
+            struct EXT2DriverRequest request = {
+                .buf                   = (uint8_t*) 0,
+                .parent_inode          = frame.cpu.general.ecx,
+                .buffer_size           = 0x100000,
+            };
+            memcpy(request.name, (const void*)(uintptr_t) frame.cpu.general.ebx, 8);
+            request.name = "clock";
+            request.name_len = 5;
+            process_create_user_process(request);
+            break;
+        case 18:
+            read_rtc((struct Time*) frame.cpu.general.ebx);
             break;
     } 
 } 

@@ -37,7 +37,7 @@ int main(void){
     while(true){
         // reset time
         memset(&current_time, 0x0, sizeof(struct Time));
-        syscall_clock(14, (uint32_t) &current_time, 0, 0);
+        syscall_clock(18, (uint32_t) &current_time, 0, 0);
 
         // parse to char
         char buf[19];
