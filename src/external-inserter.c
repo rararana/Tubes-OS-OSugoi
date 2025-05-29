@@ -18,12 +18,12 @@ uint8_t *file_buffer;
 uint8_t *read_buffer;  // Added missing declaration
 
 char readme_content[512] = 
-    "osugoi team - if2130\n"
-    "13523007 - ranashahira reztaputri\n"
-    "13523016 - clarissa nethania tambunan\n"
-    "13523043 - najwa kahani fatima\n"
-    "13523050 - mayla yaffa ludmilla\n"
-    "13523058 - noumisyifa nabila nareswari";
+    "OSUGOI Team\n\n"
+    "13523007 - Ranashahira Reztaputri\n"
+    "13523016 - Clarissa Nethania Tambunan\n"
+    "13523043 - Najwa Kahani Fatima\n"
+    "13523050 - Mayla Yaffa Ludmilla\n"
+    "13523058 - Noumisyifa Nabila Nareswari";
 
 
 void read_blocks(void *ptr, uint32_t logical_block_address, uint8_t block_count) {
