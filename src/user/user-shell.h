@@ -78,6 +78,8 @@ void print_newline(void);
 
 void print_unknown(char* command, int size);
 
-// uint32_t get_cluster_number_self(struct EXT32DirectoryEntry *p);
+void show_cd_error(char *error_msg);
+
+void show_success_msg(char *suc_msg);
 
 #endif
