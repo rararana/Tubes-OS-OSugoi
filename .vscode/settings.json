@@ -17,6 +17,8 @@
         "user-shell.h": "c",
         "compare": "c",
         "cstdint": "c",
-        "ls.h": "c"
+        "ls.h": "c",
+        "process.h": "c",
+        "scheduler.h": "c"
     },
 }
