@@ -64,4 +64,12 @@ char *strcpy(char *dest, const char *src);
 
 int strcmp(const char *s1, const char *s2);
 
+// Function prototypes
+char *strrchr(const char *str, int c);
+char *strtok(char *str, const char *delim);
+char *strtok_safe(char *str, const char *delim, char **saveptr);
+bool is_delimiter(char c, const char *delim);
+char *strcat(char *dest, const char *src);
+char *strncat(char *dest, const char *src, size_t n);
+
 #endif

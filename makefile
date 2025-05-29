@@ -111,9 +111,10 @@ user-shell:
 	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/command/echo.c -o echo.o 
 	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/command/mv.c -o mv.o 
 	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/command/cp.c -o cp.o 
-	@$(LIN) -T $(SOURCE_FOLDER)/user/user-linker.ld -melf_i386 --oformat=binary crt0.o user-shell.o string.o ext2.o disk.o portio.o mkdir.o ls.o rm.o echo.o cat.o mv.o cp.o -o $(OUTPUT_FOLDER)/shell 
+	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/command/cd.c -o cd.o 
+	@$(LIN) -T $(SOURCE_FOLDER)/user/user-linker.ld -melf_i386 --oformat=binary crt0.o user-shell.o string.o ext2.o disk.o portio.o mkdir.o ls.o rm.o echo.o cat.o mv.o cp.o cd.o -o $(OUTPUT_FOLDER)/shell 
 	@echo Linking object shell object files and generate flat binary... 
-	@$(LIN) -T $(SOURCE_FOLDER)/user/user-linker.ld -melf_i386 --oformat=elf32-i386 crt0.o user-shell.o string.o ext2.o disk.o portio.o mkdir.o ls.o rm.o echo.o cat.o mv.o cp.o -o $(OUTPUT_FOLDER)/shell_elf 
+	@$(LIN) -T $(SOURCE_FOLDER)/user/user-linker.ld -melf_i386 --oformat=elf32-i386 crt0.o user-shell.o string.o ext2.o disk.o portio.o mkdir.o ls.o rm.o echo.o cat.o mv.o cp.o cd.o -o $(OUTPUT_FOLDER)/shell_elf 
 	@echo Linking object shell object files and generate ELF32 for debugging... 
 	@size --target=binary $(OUTPUT_FOLDER)/shell 
 	@rm -f *.o 

@@ -10,6 +10,7 @@
 #include "../command/cat.h"
 #include "../command/echo.h"
 #include "../command/cp.h"
+#include "../command/cd.h"
 
 #define BLOCK_COUNT 16 
 
@@ -304,6 +305,10 @@ int main(void) {
                 cp(&args_list[0], &args_list[1]);
             else
                 print_unknown("cp", 2);
+        } else if(!memcmp(command.info, "cd", command.len_info)) {
+            cd_command(args_list[0].info);
+        } else {
+            print_unknown(command.info, command.len_info);
         }
         // p.count = strlen(command.info);
         // syscall(6, (uint32_t) command.info, (uint32_t) &p, (uint32_t) &cursor_position);
