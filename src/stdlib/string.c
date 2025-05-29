@@ -69,7 +69,7 @@ size_t strlen(const char *str) {
 // value: integer yang akan dikonversi
 // base: basis bilangan (misalnya 10 untuk desimal, 16 untuk heksadesimal)
 // (Implementasi itoa ini hanya untuk basis 10 dan menangani negatif)
-static char* itoa_simple(int value, char* str, int base) {
+char* itoa_simple(int value, char* str, int base) {
     char* ptr = str;
     char* ptr1 = str;
     char tmp_char;
