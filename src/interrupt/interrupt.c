@@ -128,6 +128,27 @@ void syscall(struct InterruptFrame frame) {
             }
             break;
         case 12:
+            {
+                struct EXT2RenameOrMoveRequest user_request_params_copy;
+                struct EXT2RenameOrMoveRequest *user_request_ptr = (struct EXT2RenameOrMoveRequest*) frame.cpu.general.ebx;
+                int8_t *user_retcode_ptr = (int8_t*) frame.cpu.general.ecx;
+
+                if (user_request_ptr == NULL || user_retcode_ptr == NULL) {
+                    if (user_retcode_ptr != NULL) *user_retcode_ptr = -1; 
+                    break;
+                }
+                
+                memcpy(&user_request_params_copy, user_request_ptr, sizeof(struct EXT2RenameOrMoveRequest));
+
+                *user_retcode_ptr = ext2_rename_or_move(
+                    user_request_params_copy.old_parent_inode_num,
+                    user_request_params_copy.old_name,
+                    user_request_params_copy.old_name_len,
+                    user_request_params_copy.new_parent_inode_num,
+                    user_request_params_copy.new_name,
+                    user_request_params_copy.new_name_len
+                );
+            }
             break;
         case 13:
             break;
