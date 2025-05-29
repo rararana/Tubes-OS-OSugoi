@@ -335,7 +335,7 @@ int main(void) {
                 syscall(6, (uint32_t)msg_clock_err, (uint32_t)&pa_err, (uint32_t)&cursor_position);
                 print_newline();
             }
-        } else if(!memcmp(command.info, "kill", command.len_info)) {
+        } else if(!memcmp(command.info, "kill", MAX(command.len_info, 4))) {
             kill(&args_list[0]);
         } 
         else {
