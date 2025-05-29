@@ -300,7 +300,42 @@ int main(void) {
             cursor_position.row = 0;
             cursor_position.col = 0;
             syscall(8, cursor_position.row, cursor_position.col, COLOR_WHITE);
-        } else {
+        } 
+        else if (command.len_info == 4 && memcmp(command.info, "exec", 4) == 0) {
+            if (command.argument_neff >= 1) {
+                // exec_command mengharapkan char* args[] dan int arg_count
+                // args_list[0].info adalah filepath.
+                // Jika exec_command hanya butuh filepath, kita bisa panggil langsung:
+                // exec_command_single_arg(args_list[0].info); 
+                // Tapi jika mengikuti pola mv_command(char* [], int), maka:
+                char* exec_args_ptr[1]; // Hanya argumen pertama (filepath) yang relevan untuk exec sederhana
+                exec_args_ptr[0] = args_list[0].info;
+                exec_command(exec_args_ptr, 1); // Mengirimkan filepath sebagai elemen pertama array
+            } 
+            else {
+                char msg_exec_err[] = "exec: missing filepath operand\n";
+                putsAttribute pa_err = {strlen(msg_exec_err), COLOR_LIGHT_RED};
+                syscall(6, (uint32_t)msg_exec_err, (uint32_t)&pa_err, (uint32_t)&cursor_position);
+                print_newline();
+            }
+        }
+        else if (command.len_info == 5 && memcmp(command.info, "clock", 5) == 0) {
+            if (command.argument_neff == 0) { // clock tidak menerima argumen
+                char* clock_exec_path_ptr[1];
+                // Asumsikan executable 'clock' ada di root atau path yang diketahui kernel
+                // atau exec_command bisa menangani resolusi path sederhana.
+                // Untuk menjalankan clock.c, Anda harus sudah mengkompilasinya menjadi
+                // executable (misal "clock") dan memasukkannya ke filesystem image.
+                clock_exec_path_ptr[0] = "clock"; // Nama file executable clock
+                exec_command(clock_exec_path_ptr, 1); // Gunakan exec_command untuk menjalankan "clock"
+            } else {
+                char msg_clock_err[] = "clock: command does not take arguments\n";
+                putsAttribute pa_err = {strlen(msg_clock_err), COLOR_LIGHT_RED};
+                syscall(6, (uint32_t)msg_clock_err, (uint32_t)&pa_err, (uint32_t)&cursor_position);
+                print_newline();
+            }
+        }
+        else {
             print_unknown(command.info, command.len_info);
         }
     } 
