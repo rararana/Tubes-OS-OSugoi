@@ -9,6 +9,7 @@
 #include "../interrupt/interrupt.h"
 #include "../paging/paging.h"
 #include "../filesystem/ext2.h"
+#include "../framebuffer/portio.h"
 
 #define PROCESS_NAME_LENGTH_MAX          32
 #define PROCESS_PAGE_FRAME_COUNT_MAX     8
