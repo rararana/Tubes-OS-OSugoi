@@ -1,11 +1,23 @@
 {
     "debug.onTaskErrors": "debugAnyway",
     "C_Cpp.default.configurationProvider": "ms-vscode.makefile-tools",
-    "C_Cpp.default.compilerPath": "/home/clarissant44/os-2025-osugoi/makefile",
+    "C_Cpp.default.compilerPath": "/mnt/c/Users/ASUS/Documents/GitHub/os-2025-osugoi/makefile",
     "files.associations": {
         "portio.h": "c",
         "stddef.h": "c",
         "framebuffer.h": "c",
-        "string.h": "c"
+        "string.h": "c",
+        "stdio.h": "c",
+        "libc-header-start.h": "c",
+        "limits": "c",
+        "ext2.h": "c",
+        "disk.h": "c",
+        "syscall_command.h": "c",
+        "interrupt.h": "c",
+        "user-shell.h": "c",
+        "compare": "c",
+        "cstdint": "c",
+        "ls.h": "c",
+        "syscall.h": "c"
     },
 }

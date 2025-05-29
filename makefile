@@ -19,19 +19,23 @@ LFLAGS        = -T $(SOURCE_FOLDER)/linker.ld -melf_i386
 
 # Build the kernel
 kernel:
-	@$(ASM) $(AFLAGS) $(SOURCE_FOLDER)/kernel-entrypoint.s -o $(OUTPUT_FOLDER)/kernel-entrypoint.o
-	@$(ASM) $(AFLAGS) $(SOURCE_FOLDER)/intsetup.s -o $(OUTPUT_FOLDER)/intsetup.o
-	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/kernel.c -o $(OUTPUT_FOLDER)/kernel.o
-	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/gdt.c -o $(OUTPUT_FOLDER)/gdt.o
-	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/framebuffer.c -o $(OUTPUT_FOLDER)/framebuffer.o
-	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/portio.c -o $(OUTPUT_FOLDER)/portio.o
-	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/interrupt.c -o $(OUTPUT_FOLDER)/interrupt.o
-	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/idt.c -o $(OUTPUT_FOLDER)/idt.o
-	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/keyboard.c -o $(OUTPUT_FOLDER)/keyboard.o
-	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/disk.c -o $(OUTPUT_FOLDER)/disk.o
-	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/ext2.c -o $(OUTPUT_FOLDER)/ext2.o
+	@$(ASM) $(AFLAGS) $(SOURCE_FOLDER)/interrupt/intsetup.s -o $(OUTPUT_FOLDER)/intsetup.o
+	@$(ASM) $(AFLAGS) $(SOURCE_FOLDER)/kernel/kernel-entrypoint.s -o $(OUTPUT_FOLDER)/kernel-entrypoint.o
+	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/kernel/kernel.c -o $(OUTPUT_FOLDER)/kernel.o
 	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/stdlib/string.c -o $(OUTPUT_FOLDER)/string.o
-	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/paging.c -o $(OUTPUT_FOLDER)/paging.o
+	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/gdt/gdt.c -o $(OUTPUT_FOLDER)/gdt.o
+	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/framebuffer/portio.c -o $(OUTPUT_FOLDER)/portio.o
+	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/framebuffer/framebuffer.c -o $(OUTPUT_FOLDER)/framebuffer.o
+	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/interrupt/interrupt.c -o $(OUTPUT_FOLDER)/interrupt.o
+	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/interrupt/command.c -o $(OUTPUT_FOLDER)/command.o
+	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/interrupt/idt.c -o $(OUTPUT_FOLDER)/idt.o
+	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/keyboard/keyboard.c -o $(OUTPUT_FOLDER)/keyboard.o
+	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/filesystem/disk.c -o $(OUTPUT_FOLDER)/disk.o
+	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/filesystem/ext2.c -o $(OUTPUT_FOLDER)/ext2.o
+	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/paging/paging.c -o $(OUTPUT_FOLDER)/paging.o
+	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/process/process.c -o $(OUTPUT_FOLDER)/process.o
+	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/scheduler/scheduler.c -o $(OUTPUT_FOLDER)/scheduler.o
+	$(CC) $(CFLAGS) $(SOURCE_FOLDER)/clock/cmos.c -o $(OUTPUT_FOLDER)/cmos.o
 	@$(LIN) $(LFLAGS) bin/*.o -o $(OUTPUT_FOLDER)/kernel
 	@echo Linking object files and generate elf32...
 
@@ -52,15 +56,13 @@ iso: clean kernel
 	-o $(OUTPUT_FOLDER)/$(ISO_NAME).iso \
 	$(OUTPUT_FOLDER)/iso
 
-# Create disk image if it doesn't exist
+# Create NEW DISK
 disk:
-	@if [ ! -f $(OUTPUT_FOLDER)/$(DISK_NAME).bin ]; then \
-		echo "Creating disk image..."; \
-		qemu-img create -f raw $(OUTPUT_FOLDER)/$(DISK_NAME).bin 4M; \
-	fi
+	echo "Creating disk image..."; \
+	qemu-img create -f raw $(OUTPUT_FOLDER)/$(DISK_NAME).bin 4M
 
 # Run QEMU with both ISO and disk
-run: iso disk
+run: iso
 	@echo "Running QEMU with disk image..."
 	@qemu-system-i386 \
 		-drive file=$(OUTPUT_FOLDER)/$(DISK_NAME).bin,format=raw,if=ide,index=0,media=disk \
@@ -79,7 +81,7 @@ debug: iso disk
 all: build run
 
 # Build all the necessary parts
-build: iso disk
+build: iso
 
 # Clean the build files but keep the disk image
 clean:
@@ -88,3 +90,61 @@ clean:
 # Clean everything including disk image
 cleanall: clean
 	@rm -f $(OUTPUT_FOLDER)/$(DISK_NAME).bin
+
+inserter: 
+	@$(CC) -Wno-builtin-declaration-mismatch -g -I$(SOURCE_FOLDER) \
+	$(SOURCE_FOLDER)/stdlib/string.c \
+	$(SOURCE_FOLDER)/filesystem/ext2.c \
+	$(SOURCE_FOLDER)/framebuffer/portio.c \
+	$(SOURCE_FOLDER)/framebuffer/framebuffer.c \
+	$(SOURCE_FOLDER)/external-inserter.c \
+	-o $(OUTPUT_FOLDER)/inserter 
+
+user-shell: 
+	@$(ASM) $(AFLAGS) $(SOURCE_FOLDER)/user/crt0.s -o crt0.o 
+	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/user/user-shell.c -o user-shell.o 
+	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/stdlib/string.c -o string.o 
+	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/filesystem/ext2.c -o ext2.o 
+	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/filesystem/disk.c -o disk.o 
+	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/framebuffer/portio.c -o portio.o 
+	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/command/mkdir.c -o mkdir.o 
+	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/command/ls.c -o ls.o 
+	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/command/rm.c -o rm.o 
+	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/command/cat.c -o cat.o 
+	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/command/echo.c -o echo.o 
+	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/command/mv.c -o mv.o 
+	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/command/cp.c -o cp.o 
+	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/command/cd.c -o cd.o 
+	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/command/find.c -o find.o 
+	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/command/exec.c -o exec.o 
+	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/command/kill.c -o kill.o
+	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/command/ps.c -o ps.o
+	@$(LIN) -T $(SOURCE_FOLDER)/user/user-linker.ld -melf_i386 --oformat=binary crt0.o user-shell.o string.o ext2.o disk.o portio.o mkdir.o ls.o rm.o echo.o cat.o mv.o cp.o cd.o find.o exec.o kill.o ps.o -o $(OUTPUT_FOLDER)/shell 
+	@echo Linking object shell object files and generate flat binary... 
+	@$(LIN) -T $(SOURCE_FOLDER)/user/user-linker.ld -melf_i386 --oformat=elf32-i386 crt0.o user-shell.o string.o ext2.o disk.o portio.o mkdir.o ls.o rm.o echo.o cat.o mv.o cp.o cd.o find.o exec.o kill.o ps.o -o $(OUTPUT_FOLDER)/shell_elf 
+	@echo Linking object shell object files and generate ELF32 for debugging... 
+	@size --target=binary $(OUTPUT_FOLDER)/shell 
+	@rm -f *.o 
+
+user-clock:
+	@$(ASM) $(AFLAGS) $(SOURCE_FOLDER)/clock/crt0-clock.s -o crt0-clock.o
+	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/clock/clock.c -o clock.o
+	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/stdlib/string.c -o string.o
+	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/clock/cmos.c -o cmos.o
+	@$(CC)  $(CFLAGS) -fno-pie $(SOURCE_FOLDER)/framebuffer/portio.c -o portio.o
+	
+	@$(LIN) -T $(SOURCE_FOLDER)/clock/clock-linker.ld -melf_i386 --oformat=binary crt0-clock.o clock.o cmos.o portio.o string.o -o $(OUTPUT_FOLDER)/clock
+	@echo Linking object shell object files and generate flat binary...
+	@$(LIN) -T $(SOURCE_FOLDER)/clock/clock-linker.ld -melf_i386 --oformat=elf32-i386 crt0-clock.o clock.o cmos.o portio.o string.o -o $(OUTPUT_FOLDER)/clock_elf
+	@echo Linking object clock object files and generate ELF32 for debugging...
+	@size --target=binary bin/clock
+	@rm -f *.o
+
+insert-clock: inserter user-clock
+	@cd $(OUTPUT_FOLDER); ./inserter clock 1 $(DISK_NAME).bin
+
+insert-shell: inserter user-shell 
+	@echo Inserting shell into root directory... 
+	cd $(OUTPUT_FOLDER); ./inserter shell 1 $(DISK_NAME).bin
+	cd $(OUTPUT_FOLDER); ./inserter osugoi 1 $(DISK_NAME).bin  
+	cd $(OUTPUT_FOLDER); ./inserter readme 1 $(DISK_NAME).bin  
